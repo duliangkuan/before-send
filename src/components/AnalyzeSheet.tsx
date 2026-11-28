@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, requestAnalyze } from '../api/analyze'
 import type { AnalyzeResult } from '../shared/analyze'
-import type { Contact, Profile } from '../types'
+import { formatChatForModel, parseChatText, type ChatMessage, type Contact, type Profile } from '../types'
 import ReplyCard from './ReplyCard'
 import EvidenceLinks from './EvidenceLinks'
+import ChatMessages from './ChatMessages'
 
 interface Props {
   contact: Contact
@@ -15,20 +16,15 @@ interface Props {
  * 拿最后一句「对方」说的话 + 关系类型去知乎搜。
  * 不能直接取最后一行——最后一句常常是我自己回的，搜自己的话没意义。
  */
-function buildQuery(relation: string, chat: string): string {
-  const lines = chat
-    .split('\n')
-    .map((s) => s.trim())
-    .filter(Boolean)
-
+function buildQuery(relation: string, messages: ChatMessage[]): string {
   let picked = ''
-  for (let i = lines.length - 1; i >= 0; i -= 1) {
-    if (/^我\s*[：:]/.test(lines[i])) continue
-    picked = lines[i].replace(/^[^：:]{0,6}[：:]/, '')
-    break
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i].who === 'them') {
+      picked = messages[i].text
+      break
+    }
   }
-  if (!picked) picked = lines[lines.length - 1] ?? ''
-
+  if (!picked) picked = messages[messages.length - 1]?.text ?? ''
   const q = `${relation} ${picked.slice(0, 20)}`.trim()
   return q || relation
 }
@@ -51,7 +47,6 @@ const EMOJI: Record<string, string> = {
 }
 
 function emojiFor(emotion: string): string {
-  // 先精确命中，再退到包含匹配。子串优先会出「不太开心 → 😄」这种笑话。
   if (EMOJI[emotion]) return EMOJI[emotion]
   const bitter = Object.keys(EMOJI)
     .filter((k) => emotion.includes(k))
@@ -60,7 +55,15 @@ function emojiFor(emotion: string): string {
 }
 
 export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
-  const [chat, setChat] = useState(contact.demoChat ?? '')
+  const demoMessages = useMemo(
+    () => (contact.demoChat ? parseChatText(contact.demoChat) : []),
+    [contact.demoChat],
+  )
+
+  const [chat, setChat] = useState('')
+  const [messages, setMessages] = useState<ChatMessage[]>(demoMessages)
+  // 演示数据直接进确认态；真实场景让用户先贴、再确认发言人
+  const [confirming, setConfirming] = useState(demoMessages.length > 0)
   const [loading, setLoading] = useState(false)
   const [seconds, setSeconds] = useState(0)
   const [result, setResult] = useState<AnalyzeResult | null>(null)
@@ -89,13 +92,21 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
     }
   }, [result])
 
+  function toConfirm() {
+    const parsed = parseChatText(chat)
+    if (parsed.length === 0) return
+    setMessages(parsed)
+    setConfirming(true)
+    setError(null)
+  }
+
   async function run() {
     setLoading(true)
     setError(null)
     setResult(null)
     try {
       const res = await requestAnalyze({
-        chat: chat.trim(),
+        chat: formatChatForModel(messages),
         contact: {
           nickname: contact.nickname,
           relation: contact.relation.value,
@@ -119,7 +130,7 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
     }
   }
 
-  const canRun = chat.trim().length >= 4 && !loading
+  const canRun = messages.length > 0 && !loading
 
   return (
     <section className="w-full max-w-sm">
@@ -137,31 +148,71 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
         </button>
       </div>
 
-      <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--sub)' }}>
-        把这会儿的聊天贴进来（最近十来条就够）。
-      </p>
+      {!confirming && (
+        <>
+          <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--sub)' }}>
+            把这会儿的聊天贴进来（最近十来条就够）。不用加「我：」「他：」，下一步会让你确认。
+          </p>
 
-      <textarea
-        value={chat}
-        onChange={(e) => setChat(e.target.value)}
-        rows={5}
-        placeholder={'他：在开会，晚点说\n我：好'}
-        autoComplete="off"
-        autoCorrect="off"
-        spellCheck={false}
-        className="mt-3 w-full resize-none rounded-xl border px-4 py-3 leading-relaxed outline-none"
-        style={{ background: '#fff', borderColor: 'var(--line)', color: 'var(--ink)' }}
-      />
+          <textarea
+            value={chat}
+            onChange={(e) => setChat(e.target.value)}
+            rows={5}
+            placeholder={'在开会，晚点说\n李总，方案我改完了'}
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            className="mt-3 w-full resize-none rounded-xl border px-4 py-3 leading-relaxed outline-none"
+            style={{ background: '#fff', borderColor: 'var(--line)', color: 'var(--ink)' }}
+          />
 
-      <button
-        type="button"
-        onClick={run}
-        disabled={!canRun}
-        className="mt-3 w-full rounded-xl px-4 py-3 text-sm font-medium disabled:opacity-40"
-        style={{ background: 'var(--accent)', color: '#fffdf9' }}
-      >
-        {loading ? `正在看… ${seconds}s` : '看看该怎么回'}
-      </button>
+          <button
+            type="button"
+            onClick={toConfirm}
+            disabled={chat.trim().length < 2}
+            className="mt-3 w-full rounded-xl px-4 py-3 text-sm font-medium disabled:opacity-40"
+            style={{ background: 'var(--accent)', color: '#fffdf9' }}
+          >
+            下一步：确认谁说的
+          </button>
+        </>
+      )}
+
+      {confirming && (
+        <>
+          <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--sub)' }}>
+            我猜了一个顺序，不对就点一下改。
+          </p>
+
+          <div className="mt-3">
+            <ChatMessages messages={messages} onChange={setMessages} />
+          </div>
+
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setConfirming(false)
+                setResult(null)
+                setError(null)
+              }}
+              className="rounded-xl border px-4 py-3 text-sm"
+              style={{ borderColor: 'var(--line)', color: 'var(--sub)', background: 'transparent' }}
+            >
+              重新贴
+            </button>
+            <button
+              type="button"
+              onClick={run}
+              disabled={!canRun}
+              className="flex-1 rounded-xl px-4 py-3 text-sm font-medium disabled:opacity-40"
+              style={{ background: 'var(--accent)', color: '#fffdf9' }}
+            >
+              {loading ? `正在看… ${seconds}s` : '看看该怎么回'}
+            </button>
+          </div>
+        </>
+      )}
 
       {error && (
         <div
@@ -235,7 +286,7 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
               ))}
             </ul>
 
-            <EvidenceLinks query={buildQuery(contact.relation.value, chat)} />
+            <EvidenceLinks query={buildQuery(contact.relation.value, messages)} />
           </div>
 
           <div className="space-y-2">

@@ -67,7 +67,8 @@ ${profileBlock(profile)}
 }
 
 export function buildUserPrompt(chat: string): string {
-  return `聊天记录如下（换行分隔，没有标注说话人时，单数行是对方，双数行是我；如果能从内容判断出说话人，以内容为准）：
+  return `聊天记录如下。每行开头的 [我] 是用户自己发的，[他] 是对方发的，
+这个归属由用户逐条确认过，可以直接采信，不要重新猜测说话人：
 
 ${chat}
 

@@ -86,8 +86,72 @@ export interface Contact extends ContactInput {
   demoChat?: string
 }
 
-/** 全局画像 ⊕ 局部覆盖 = 这段关系里实际生效的画像。 */
-export function resolveProfile(global: Profile, override?: Partial<Profile>): Profile {
+/**
+ * 一条聊天消息。who 决定气泡在左还是在右，
+ * 也决定交给模型时标的是 [我] 还是 [他]。
+ */
+export interface ChatMessage {
+  id: string
+  who: 'me' | 'them'
+  text: string
+}
+
+/**
+ * 把粘贴进来的纯文本拆成消息列表。
+ *
+ * 微信复制出来的文本不带发言人，所以这里做两件事：
+ * 1. 如果某行自己带了「我：」「他：」这类前缀，按前缀判断，并把前缀切掉；
+ * 2. 没带的，按「你一句我一句」交替猜，第一句默认是对方发的
+ *    （用户点开这个功能，通常是因为对方刚说了什么）。
+ *
+ * 猜错不要紧 —— 界面上点一下就能改。
+ */
+export function parseChatText(raw: string): ChatMessage[] {
+  const lines = raw
+    .split('\n')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0)
+
+  const messages: ChatMessage[] = []
+  let lastWho: 'me' | 'them' = 'me'
+
+  lines.forEach((line, index) => {
+    let who: 'me' | 'them' | null = null
+    let text = line
+
+    const mePrefix = text.match(/^(我|me)\s*[：:]\s*/i)
+    if (mePrefix) {
+      who = 'me'
+      text = text.slice(mePrefix[0].length)
+    } else {
+      const themPrefix = text.match(/^(他|她|对方|ta|them)\s*[：:]\s*/i)
+      if (themPrefix) {
+        who = 'them'
+        text = text.slice(themPrefix[0].length)
+      }
+    }
+
+    if (!who) {
+      who = index === 0 ? 'them' : lastWho === 'them' ? 'me' : 'them'
+    }
+    lastWho = who
+
+    const trimmed = text.trim()
+    if (!trimmed) return
+    messages.push({ id: `m-${index}-${trimmed.slice(0, 6)}`, who, text: trimmed })
+  })
+
+  return messages
+}
+
+/** 交给模型时的样子：每行以 [我] 或 [他] 开头，模型不用再猜。 */
+export function formatChatForModel(messages: ChatMessage[]): string {
+  return messages
+    .map((m) => `[${m.who === 'me' ? '我' : '他'}] ${m.text}`)
+    .join('\n')
+}
+
+/** 全局画像 ⊕ 局部覆盖 = 这段关系里实际生效的画像。 */export function resolveProfile(global: Profile, override?: Partial<Profile>): Profile {
   if (!override) return global
   return {
     gender: override.gender ?? global.gender,

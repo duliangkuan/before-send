@@ -1,0 +1,32 @@
+# 依赖
+node_modules/
+
+# 构建产物
+dist/
+dist-ssr/
+*.local
+
+# 密钥：永远不要提交
+.env
+.env.*
+# 模板文件要进仓库（本工程实际叫 env.example，无前导点）
+!env.example
+
+# 日志与系统文件
+*.log
+npm-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db
+
+# 编辑器
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Vite
+.vite/
+
+# 本地工具二进制：体积大，绝不入库
+cloudflared.exe
+*.exe

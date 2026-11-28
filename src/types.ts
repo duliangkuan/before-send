@@ -1,0 +1,135 @@
+/** 关系类型：分组的具体角色。存的是具体角色，不是大类。 */
+export const RELATION_GROUPS: { group: string; roles: string[] }[] = [
+  { group: '职场', roles: ['上司', '同事', '下属', '客户', '面试官', '合作方'] },
+  { group: '亲密', roles: ['伴侣', '暧昧对象', '前任'] },
+  { group: '家庭', roles: ['父母', '兄弟姐妹', '长辈亲戚'] },
+  { group: '朋友与社交', roles: ['朋友', '刚认识的人', '房东', '买家或卖家', '群聊'] },
+]
+
+/** 想要的结局：6 项，每项一句解释。 */
+export const GOAL_OPTIONS: { value: string; hint: string }[] = [
+  { value: '推进', hint: '想更进一步' },
+  { value: '确认', hint: '想弄清对方什么态度' },
+  { value: '修复', hint: '闹僵了，想缓和' },
+  { value: '维持', hint: '就想稳住，别恶化' },
+  { value: '收手', hint: '想体面地退出来' },
+  { value: '看懂', hint: '不打算动，只想判断准' },
+]
+
+/** 自定义输入上限（超了截断）。 */
+export const CUSTOM_MAX_LENGTH = 12
+
+/** 一个可选值：可能是白名单里的，也可能是用户自己填的。 */
+export interface ChoiceValue {
+  value: string
+  isCustom: boolean
+}
+
+export const PRESET_ROLES: string[] = RELATION_GROUPS.flatMap((g) => g.roles)
+export const PRESET_GOALS: string[] = GOAL_OPTIONS.map((g) => g.value)
+
+export function makePreset(value: string): ChoiceValue {
+  return { value, isCustom: false }
+}
+
+/** 把任意字符串规整成 ChoiceValue：不在白名单里就算自定义。 */
+export function normalizeChoice(raw: string, presets: string[]): ChoiceValue {
+  return { value: raw, isCustom: !presets.includes(raw) }
+}
+
+/** 我的画像（全局一份）。 */
+export interface Profile {
+  gender: string
+  mbti: string
+  personality: string
+  habits: string[]
+  minefields: string[]
+}
+
+export interface ProfileRow extends Profile {
+  id: number
+}
+
+export const GENDER_OPTIONS = ['男', '女'] as const
+export const PERSONALITY_OPTIONS = ['内向', '外向', '根据场合'] as const
+export const HABIT_OPTIONS = ['爱用表情', '惜字如金', '爱开玩笑', '习惯性道歉', '爱反问'] as const
+export const MINEFIELD_OPTIONS = [
+  '讨厌被说教',
+  '讨厌冷处理',
+  '讨厌被追问',
+  '讨厌被敷衍',
+  '讨厌被比较',
+] as const
+
+export const EMPTY_PROFILE: Profile = {
+  gender: '',
+  mbti: '',
+  personality: '',
+  habits: [],
+  minefields: [],
+}
+
+/** 一段关系。 */
+export interface ContactInput {
+  nickname: string
+  relation: ChoiceValue
+  goal: ChoiceValue
+}
+
+export interface Contact extends ContactInput {
+  id: number
+  createdAt: number
+  updatedAt: number
+  /** 这段关系里对画像的局部覆盖；缺省表示全用全局。 */
+  profileOverride?: Partial<Profile>
+  /** 演示模式预填的聊天记录。真实使用时不写这个字段。 */
+  demoChat?: string
+}
+
+/** 全局画像 ⊕ 局部覆盖 = 这段关系里实际生效的画像。 */
+export function resolveProfile(global: Profile, override?: Partial<Profile>): Profile {
+  if (!override) return global
+  return {
+    gender: override.gender ?? global.gender,
+    mbti: override.mbti ?? global.mbti,
+    personality: override.personality ?? global.personality,
+    habits: override.habits ?? global.habits,
+    minefields: override.minefields ?? global.minefields,
+  }
+}
+
+/**
+ * 只留下与全局真正不同的字段。
+ * 全都一样就返回 undefined —— 这样「什么都没改就保存」不会把全局值固化成覆盖，
+ * 之后改全局仍然会跟着变。
+ */
+export function diffProfile(
+  global: Profile,
+  draft: Profile,
+): Partial<Profile> | undefined {
+  const out: Partial<Profile> = {}
+  let changed = false
+
+  if (draft.gender !== global.gender) {
+    out.gender = draft.gender
+    changed = true
+  }
+  if (draft.mbti !== global.mbti) {
+    out.mbti = draft.mbti
+    changed = true
+  }
+  if (draft.personality !== global.personality) {
+    out.personality = draft.personality
+    changed = true
+  }
+  if (draft.habits.join('\u0000') !== global.habits.join('\u0000')) {
+    out.habits = draft.habits
+    changed = true
+  }
+  if (draft.minefields.join('\u0000') !== global.minefields.join('\u0000')) {
+    out.minefields = draft.minefields
+    changed = true
+  }
+
+  return changed ? out : undefined
+}

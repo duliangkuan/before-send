@@ -219,7 +219,9 @@ export default function ProfileCard({
             value={draft.mbti}
             onChange={(e) => set('mbti', e.target.value.toUpperCase().slice(0, 4))}
             placeholder="比如 INTP"
-            className="mt-2 w-full rounded-lg border px-3 py-2 text-sm outline-none"
+            autoComplete="off"
+            autoCapitalize="characters"
+            className="mt-2 w-full rounded-lg border px-3 py-2 outline-none"
             style={{ borderColor: 'var(--line)', color: 'var(--ink)', background: '#fff' }}
           />
         </div>

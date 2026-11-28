@@ -101,7 +101,7 @@ export default function App() {
 
   return (
     <div className="min-h-full flex flex-col">
-      <header className="px-6 pt-10 pb-2">
+      <header className="px-4 sm:px-6 pt-8 sm:pt-10 pb-2">
         <h1 className="text-2xl font-semibold tracking-wide" style={{ color: 'var(--ink)' }}>
           发送前
         </h1>
@@ -111,7 +111,7 @@ export default function App() {
       </header>
 
       {error && (
-        <div className="px-6 pt-4">
+        <div className="px-4 sm:px-6 pt-4">
           <div
             className="mx-auto w-full max-w-sm rounded-xl border px-4 py-3 text-xs leading-relaxed"
             style={{ borderColor: 'var(--accent)', color: 'var(--accent)', background: '#fff6f2' }}
@@ -122,7 +122,12 @@ export default function App() {
         </div>
       )}
 
-      <main className="flex-1 px-6 flex items-center justify-center py-8">
+      {/*
+        items-start 在小屏是必须的：内容比屏幕高时，
+        items-center 会让顶部溢出且滚不到。
+        桌面屏够高，才回到垂直居中。
+      */}
+      <main className="flex-1 px-4 sm:px-6 flex justify-center items-start sm:items-center py-6 sm:py-8">
         {view.name === 'list' && (
           <ContactList
             contacts={contacts}
@@ -167,7 +172,10 @@ export default function App() {
           ))}
       </main>
 
-      <footer className="px-6 pb-8 text-center text-xs" style={{ color: 'var(--sub)' }}>
+      <footer
+        className="safe-bottom px-4 sm:px-6 pt-2 text-center text-xs"
+        style={{ color: 'var(--sub)' }}
+      >
         关系档案只存在这台设备的浏览器里
       </footer>
     </div>

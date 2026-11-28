@@ -66,6 +66,7 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
   const [result, setResult] = useState<AnalyzeResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const timer = useRef<number | null>(null)
+  const resultRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     if (!loading) {
@@ -80,6 +81,13 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
       if (timer.current) window.clearInterval(timer.current)
     }
   }, [loading])
+
+  // 手机上出结果时页面还停在按钮那里，不滚一下用户看不见，会以为没反应。
+  useEffect(() => {
+    if (result) {
+      resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [result])
 
   async function run() {
     setLoading(true)
@@ -119,7 +127,12 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
         <h2 className="text-base font-medium" style={{ color: 'var(--ink)' }}>
           发给「{contact.nickname}」之前
         </h2>
-        <button type="button" onClick={onClose} className="text-xs" style={{ color: 'var(--sub)' }}>
+        <button
+          type="button"
+          onClick={onClose}
+          className="-my-2 rounded-lg py-2 pl-3 text-xs"
+          style={{ color: 'var(--sub)' }}
+        >
           ← 返回
         </button>
       </div>
@@ -131,9 +144,12 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
       <textarea
         value={chat}
         onChange={(e) => setChat(e.target.value)}
-        rows={6}
+        rows={5}
         placeholder={'他：在开会，晚点说\n我：好'}
-        className="mt-3 w-full resize-none rounded-xl border px-4 py-3 text-sm leading-relaxed outline-none"
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+        className="mt-3 w-full resize-none rounded-xl border px-4 py-3 leading-relaxed outline-none"
         style={{ background: '#fff', borderColor: 'var(--line)', color: 'var(--ink)' }}
       />
 
@@ -158,7 +174,7 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
       )}
 
       {result && (
-        <div className="mt-5 space-y-3">
+        <div ref={resultRef} className="mt-5 space-y-3 scroll-mt-4">
           <div
             className="rounded-xl border px-4 py-3"
             style={{ background: 'var(--card)', borderColor: 'var(--line)' }}

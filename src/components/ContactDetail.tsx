@@ -78,7 +78,12 @@ export default function ContactDetail({
           <h2 className="text-lg font-medium" style={{ color: 'var(--ink)' }}>
             {contact.nickname}
           </h2>
-          <button type="button" onClick={onBack} className="text-xs" style={{ color: 'var(--sub)' }}>
+          <button
+            type="button"
+            onClick={onBack}
+            className="-my-2 rounded-lg py-2 pl-3 text-xs"
+            style={{ color: 'var(--sub)' }}
+          >
             ← 返回
           </button>
         </div>

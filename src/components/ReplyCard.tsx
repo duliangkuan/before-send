@@ -62,7 +62,7 @@ export default function ReplyCard({ option, index }: Props) {
         <button
           type="button"
           onClick={copy}
-          className="text-xs"
+          className="-mr-1 rounded-lg px-3 py-2 text-xs"
           style={{ color: copied ? 'var(--sage)' : 'var(--sub)' }}
         >
           {copied ? '已复制' : '复制'}

@@ -17,6 +17,13 @@ body,
   height: 100%;
 }
 
+html {
+  /* 防止 iOS 横屏时自动放大字号 */
+  -webkit-text-size-adjust: 100%;
+  /* 手机端绝不出现横向滚动条 */
+  overflow-x: hidden;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -24,8 +31,47 @@ body {
   font-family: "PingFang SC", "Microsoft YaHei", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  /* 去掉手指点按时的蓝色高亮块 */
+  -webkit-tap-highlight-color: transparent;
 }
 
 button {
   font-family: inherit;
+  /* 去掉移动端 300ms 点击延迟 */
+  touch-action: manipulation;
+}
+
+/*
+ * 关键修复：iOS Safari 在输入框聚焦时，只要字号小于 16px 就会把整个页面放大，
+ * 用户得手动再缩小回去，体验极差。这里强制 16px，用来换掉组件里的 text-sm。
+ */
+input,
+textarea,
+select {
+  font-size: 16px !important;
+  font-family: inherit;
+}
+
+/* 输入框聚焦时给浏览器留出滚动余量，避免被弹出的键盘遮住 */
+input,
+textarea,
+select {
+  scroll-margin-top: 100px;
+  scroll-margin-bottom: 240px;
+}
+
+/* 长串英文或 URL 不要撑破卡片 */
+p,
+span,
+dd,
+dt,
+li {
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+/* 安全区：iPhone 底部横条不要压住按钮 */
+.safe-bottom {
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
 }

@@ -57,7 +57,7 @@ export default function ChoiceField({
       <select
         value={isOther ? OTHER : value.value}
         onChange={(e) => handleSelect(e.target.value)}
-        className="mt-2 w-full rounded-xl border px-4 py-3 text-sm outline-none"
+        className="mt-2 w-full rounded-xl border px-4 py-3 outline-none"
         style={fieldStyle}
       >
         {groups.map((g) => (
@@ -79,7 +79,8 @@ export default function ChoiceField({
             onChange={(e) => handleCustom(e.target.value)}
             placeholder={customPlaceholder}
             maxLength={CUSTOM_MAX_LENGTH}
-            className="mt-2 w-full rounded-xl border px-4 py-3 text-sm outline-none"
+            autoComplete="off"
+            className="mt-2 w-full rounded-xl border px-4 py-3 outline-none"
             style={fieldStyle}
           />
           <p className="mt-1 text-xs" style={{ color: 'var(--sub)' }}>

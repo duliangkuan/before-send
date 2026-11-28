@@ -68,7 +68,8 @@ export default function ContactForm({ onSubmit, onCancel }: Props) {
         value={nickname}
         onChange={(e) => setNickname(e.target.value)}
         placeholder="比如：老板、妈、A"
-        className="mt-2 w-full rounded-xl border px-4 py-3 text-sm outline-none"
+        autoComplete="off"
+        className="mt-2 w-full rounded-xl border px-4 py-3 outline-none"
         style={fieldStyle}
         autoFocus
       />

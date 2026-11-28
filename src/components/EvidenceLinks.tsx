@@ -31,7 +31,7 @@ export default function EvidenceLinks({ query }: Props) {
       <button
         type="button"
         onClick={load}
-        className="text-xs"
+        className="-my-1 rounded-lg py-2 pr-2 text-xs"
         style={{ color: 'var(--sage)' }}
       >
         {open ? '别人怎么解的 ▾' : '看看别人怎么解的 ›'}

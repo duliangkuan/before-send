@@ -103,10 +103,10 @@ export default function App() {
     <div className="min-h-full flex flex-col">
       <header className="px-4 sm:px-6 pt-8 sm:pt-10 pb-2">
         <h1 className="text-2xl font-semibold tracking-wide" style={{ color: 'var(--ink)' }}>
-          发送前
+          看山鉴
         </h1>
         <p className="mt-1 text-sm" style={{ color: 'var(--sub)' }}>
-          在你按下发送之前，先陪你演练一遍。
+          一叶知秋，一言鉴心。
         </p>
       </header>
 

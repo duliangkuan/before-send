@@ -165,7 +165,7 @@ app.post<{ Body: { image?: string } }>('/api/parse-chat', async (request, reply)
           },
         ],
         temperature: 0,
-        max_tokens: 1600,
+        max_tokens: 4000,
       }),
     })
 
@@ -182,11 +182,23 @@ app.post<{ Body: { image?: string } }>('/api/parse-chat', async (request, reply)
       return reply.code(502).send({ error: message, detail: detail.slice(0, 300) })
     }
 
-    const data = (await upstream.json()) as { choices?: { message?: { content?: string } }[] }
-    const raw = data.choices?.[0]?.message?.content ?? ''
+    const data = (await upstream.json()) as {
+      choices?: {
+        message?: { content?: string; reasoning_content?: string }
+        finish_reason?: string
+      }[]
+    }
+    const choice = data.choices?.[0]
+    const raw = choice?.message?.content ?? ''
     const messages = parseVisionResult(raw)
 
     if (messages.length === 0) {
+      // 解析空了，把关键信息打出来——不然只能靠猜。
+      console.log('[parse-chat] 没解析出消息')
+      console.log('[parse-chat] finish_reason =', choice?.finish_reason)
+      console.log('[parse-chat] content 长度 =', raw.length)
+      console.log('[parse-chat] reasoning 长度 =', (choice?.message?.reasoning_content ?? '').length)
+      console.log('[parse-chat] content 内容：', raw.slice(0, 1500))
       return reply
         .code(422)
         .send({ error: '图里的聊天没读出来。换一张更清晰的截图，或者直接粘贴文字。' })

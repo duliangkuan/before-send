@@ -58,7 +58,7 @@ export default async function handler(req: Request): Promise<Response> {
           },
         ],
         temperature: 0,
-        max_tokens: 1600,
+        max_tokens: 4000,
       }),
     })
 

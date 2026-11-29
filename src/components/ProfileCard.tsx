@@ -5,6 +5,7 @@ import {
   HABIT_OPTIONS,
   MINEFIELD_OPTIONS,
   PERSONALITY_OPTIONS,
+  isValidMbti,
   type Profile,
 } from '../types'
 
@@ -217,13 +218,27 @@ export default function ProfileCard({
           </p>
           <input
             value={draft.mbti}
-            onChange={(e) => set('mbti', e.target.value.toUpperCase().slice(0, 12))}
+            onChange={(e) => {
+              // 只收 4 个英文字母，其余字符直接吞掉。
+              const next = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4)
+              set('mbti', next)
+            }}
             placeholder="比如 INTP"
             autoComplete="off"
             autoCapitalize="characters"
+            maxLength={4}
             className="mt-2 w-full rounded-lg border px-3 py-2 outline-none"
-            style={{ borderColor: 'var(--line)', color: 'var(--ink)', background: '#fff' }}
+            style={{
+              borderColor: isValidMbti(draft.mbti) ? 'var(--line)' : 'var(--accent)',
+              color: 'var(--ink)',
+              background: '#fff',
+            }}
           />
+          {!isValidMbti(draft.mbti) && (
+            <p className="mt-1.5 text-[11px]" style={{ color: 'var(--accent)' }}>
+              这不是有效的 MBTI。四个位置只能是 I/E · N/S · T/F · J/P。
+            </p>
+          )}
         </div>
 
         <div className="rounded-xl border px-4 py-3" style={boxStyle}>

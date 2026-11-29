@@ -151,7 +151,16 @@ export function formatChatForModel(messages: ChatMessage[]): string {
     .join('\n')
 }
 
-/** 全局画像 ⊕ 局部覆盖 = 这段关系里实际生效的画像。 */export function resolveProfile(global: Profile, override?: Partial<Profile>): Profile {
+/** MBTI 四个位置各有固定取值：I/E · N/S · T/F · J/P。 */
+export const MBTI_PATTERN = /^[EI][NS][TF][JP]$/
+
+/** 空值算合法（选填）；填了就必须是 16 种之一。 */
+export function isValidMbti(value: string): boolean {
+  return value === '' || MBTI_PATTERN.test(value)
+}
+
+/** 全局画像 ⊕ 局部覆盖 = 这段关系里实际生效的画像。 */
+export function resolveProfile(global: Profile, override?: Partial<Profile>): Profile {
   if (!override) return global
   return {
     gender: override.gender ?? global.gender,

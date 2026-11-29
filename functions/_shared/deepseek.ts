@@ -1,5 +1,9 @@
-import { parseAnalyzeResult, type AnalyzeRequest, type AnalyzeResult } from './types'
-import { buildSystemPrompt, buildUserPrompt } from './prompt'
+import {
+  INTENT_VERDICTS,
+  type AnalyzeRequest,
+  type EvidenceItem,
+} from './types'
+import { buildJudgeSystemPrompt, buildChatPrompt } from './prompt'
 
 const ENDPOINT = 'https://api.deepseek.com/chat/completions'
 
@@ -11,6 +15,12 @@ export class AnalyzeError extends Error {
     super(message)
     this.kind = kind
   }
+}
+
+export interface JudgeResult {
+  intent: { verdict: string; note: string }
+  evidence: EvidenceItem[]
+  signal: { emotion: string; strength: number }
 }
 
 function safeJson(text: string): unknown {
@@ -25,7 +35,46 @@ function safeJson(text: string): unknown {
   }
 }
 
-async function callOnce(apiKey: string, system: string, user: string): Promise<string> {
+/** 校验判断三块。结构和说话两块无关，所以单独一个函数。 */
+export function parseJudgeResult(raw: unknown): JudgeResult | null {
+  if (!raw || typeof raw !== 'object') return null
+  const o = raw as Record<string, unknown>
+
+  const intent = o.intent as Record<string, unknown> | undefined
+  const signal = o.signal as Record<string, unknown> | undefined
+
+  if (!intent || typeof intent.verdict !== 'string' || typeof intent.note !== 'string') return null
+  if (!INTENT_VERDICTS.includes(intent.verdict as (typeof INTENT_VERDICTS)[number])) return null
+  if (!signal || typeof signal.emotion !== 'string' || typeof signal.strength !== 'number') {
+    return null
+  }
+  if (!Array.isArray(o.evidence) || o.evidence.length === 0) return null
+
+  const evidence: EvidenceItem[] = []
+  for (const e of o.evidence) {
+    if (!e || typeof e !== 'object') return null
+    const ei = e as Record<string, unknown>
+    if (typeof ei.quote !== 'string' || typeof ei.why !== 'string') return null
+    evidence.push({ quote: ei.quote, why: ei.why })
+  }
+
+  return {
+    intent: { verdict: intent.verdict, note: intent.note },
+    evidence,
+    signal: {
+      emotion: signal.emotion,
+      strength: Math.min(1, Math.max(0, signal.strength)),
+    },
+  }
+}
+
+/** 通用的 DeepSeek 调用。判断段和降级写话都用它。 */
+export async function callDeepSeek(
+  apiKey: string,
+  system: string,
+  user: string,
+  maxTokens = 900,
+): Promise<string> {
   const res = await fetch(ENDPOINT, {
     method: 'POST',
     headers: {
@@ -40,7 +89,7 @@ async function callOnce(apiKey: string, system: string, user: string): Promise<s
       ],
       temperature: 0.7,
       response_format: { type: 'json_object' },
-      max_tokens: 1200,
+      max_tokens: maxTokens,
     }),
     signal: AbortSignal.timeout(30_000),
   })
@@ -60,25 +109,24 @@ async function callOnce(apiKey: string, system: string, user: string): Promise<s
   return content
 }
 
-export async function analyze(
+/** 只出「他这话是什么意思」这一半：intent / evidence / signal。 */
+export async function judge(
   apiKey: string | undefined,
   req: AnalyzeRequest,
-): Promise<AnalyzeResult> {
-  if (!apiKey) {
-    throw new AnalyzeError('没有配置 DEEPSEEK_API_KEY', 'config')
-  }
+): Promise<JudgeResult> {
+  if (!apiKey) throw new AnalyzeError('没有配置 DEEPSEEK_API_KEY', 'config')
 
-  const system = buildSystemPrompt(req)
-  const user = buildUserPrompt(req.chat)
+  const system = buildJudgeSystemPrompt(req)
+  const user = buildChatPrompt(req.chat)
 
   let lastError: unknown = null
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const raw = await callOnce(apiKey, system, user)
-      const parsed = parseAnalyzeResult(safeJson(raw))
+      const raw = await callDeepSeek(apiKey, system, user, 900)
+      const parsed = parseJudgeResult(safeJson(raw))
       if (parsed) return parsed
-      lastError = new AnalyzeError('模型输出不符合结构', 'parse')
+      lastError = new AnalyzeError('判断段输出不符合结构', 'parse')
     } catch (err) {
       if (err instanceof AnalyzeError) {
         if (err.kind === 'config') throw err
@@ -91,7 +139,5 @@ export async function analyze(
     }
   }
 
-  throw lastError instanceof Error
-    ? lastError
-    : new AnalyzeError('调用失败', 'upstream')
+  throw lastError instanceof Error ? lastError : new AnalyzeError('调用失败', 'upstream')
 }

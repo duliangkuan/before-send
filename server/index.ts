@@ -2,8 +2,9 @@ import 'dotenv/config'
 import Fastify from 'fastify'
 import cors from '@fastify/cors'
 import type { AnalyzeRequest } from '../src/shared/analyze'
+import { runAnalyze } from '../functions/_shared/analyze-core'
+import { AnalyzeError } from '../functions/_shared/deepseek'
 import { VISION_SYSTEM, VISION_USER, parseVisionResult } from '../functions/_shared/vision'
-import { AnalyzeError, analyze } from './providers/deepseek'
 import { ZhihuError, searchZhihu } from './providers/zhihu'
 
 const app = Fastify({ logger: false })
@@ -32,8 +33,10 @@ function allow(ip: string, max: number): boolean {
 app.get('/api/health', async () => ({
   ok: true,
   hasDeepSeekKey: Boolean(process.env.DEEPSEEK_API_KEY),
+  hasArkKey: Boolean(process.env.ARK_API_KEY),
   hasZhihuSecret: Boolean(process.env.ZHIHU_ACCESS_SECRET),
-  provider: process.env.PROVIDER ?? 'deepseek',
+  judgeModel: 'deepseek-chat',
+  speakModel: process.env.ARK_MODEL ?? '(未配置，将降级用 DeepSeek)',
 }))
 
 app.get<{ Querystring: { q?: string; count?: string } }>(
@@ -95,11 +98,18 @@ app.post<{ Body: Partial<AnalyzeRequest> }>('/api/analyze', async (request, repl
   }
 
   try {
-    const result = await analyze({
-      chat,
-      contact: body.contact,
-      profile: body.profile,
-    })
+    const result = await runAnalyze(
+      {
+        DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY,
+        ARK_API_KEY: process.env.ARK_API_KEY,
+        ARK_MODEL: process.env.ARK_MODEL,
+      },
+      {
+        chat,
+        contact: body.contact,
+        profile: body.profile,
+      },
+    )
     return result
   } catch (err) {
     if (err instanceof AnalyzeError) {

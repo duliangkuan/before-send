@@ -1,4 +1,5 @@
-import { AnalyzeError, analyze } from '../functions/_shared/deepseek'
+import { runAnalyze } from '../functions/_shared/analyze-core'
+import { AnalyzeError } from '../functions/_shared/deepseek'
 import type { AnalyzeRequest } from '../functions/_shared/types'
 
 export const config = { runtime: 'edge' }
@@ -35,11 +36,18 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   try {
-    const result = await analyze(process.env.DEEPSEEK_API_KEY, {
-      chat,
-      contact: body.contact,
-      profile: body.profile,
-    })
+    const result = await runAnalyze(
+      {
+        DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY,
+        ARK_API_KEY: process.env.ARK_API_KEY,
+        ARK_MODEL: process.env.ARK_MODEL,
+      },
+      {
+        chat,
+        contact: body.contact,
+        profile: body.profile,
+      },
+    )
     return json(result)
   } catch (err) {
     if (err instanceof AnalyzeError) {

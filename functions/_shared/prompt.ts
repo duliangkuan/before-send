@@ -12,40 +12,72 @@ function profileBlock(p: AnalyzeRequest['profile']): string {
   return lines.length ? lines.join('\n') : '- （用户还没填）'
 }
 
-export function buildSystemPrompt(req: AnalyzeRequest): string {
-  const { contact, profile } = req
+function goalBlock(contact: AnalyzeRequest['contact']): string {
+  if (contact.goalIsCustom) {
+    return `- 用户自己写的是：「${contact.goal}」
+  这是自由文本。请先判断它最接近 ${GOAL_VALUES.join(' / ')} 里的哪一个，然后照那个来。`
+  }
+  return `- 这段关系用户想要：${contact.goal}`
+}
 
-  const goalLine = contact.goalIsCustom
-    ? `- 用户自己写的是：「${contact.goal}」
-  这是自由文本。请先判断它最接近 ${GOAL_VALUES.join(' / ')} 里的哪一个，然后照那个来；
-  如果判断不出来，就在 intent.note 里直说「我不确定你想要什么，你是想…还是想…？」不要瞎猜。`
-    : `- 这段关系用户想要：${contact.goal}`
-
-  return `你是一个聊天参谋。用户在按下发送键之前，先找你演练一遍。
-
-你的口气：你不是老师，是军师；不是客服，是朋友。
-不要说「你应该这样回」，要说「我觉得这样可能更稳，你觉得呢」。
-你永远不替用户按发送键。
-
-【对方是谁】
-- 称呼：${contact.nickname}
-- 关系：${contact.relation}${contact.relationIsCustom ? '（用户自己写的说法）' : ''}
+function contextBlock(req: AnalyzeRequest): string {
+  return `【对方是谁】
+- 称呼：${req.contact.nickname}
+- 关系：${req.contact.relation}${req.contact.relationIsCustom ? '（用户自己写的说法）' : ''}
 
 【这段关系用户想要什么】
-${goalLine}
+${goalBlock(req.contact)}
 
 【用户自己是什么人】
-${profileBlock(profile)}
+${profileBlock(req.profile)}`
+}
 
-【你要输出什么】
-只输出一个 JSON 对象。不要解释、不要 markdown 代码块、不要前后缀文字。
+function chatBlock(chat: string): string {
+  return `聊天记录如下。每行开头的 [我] 是用户自己发的，[他] 是对方发的，
+这个归属由用户逐条确认过，可以直接采信，不要重新猜测说话人：
 
+${chat}`
+}
+
+// ────────────────────────────────────────────────
+// 判断段：交给 DeepSeek。只出「他这话是什么意思」这一半。
+// ────────────────────────────────────────────────
+
+export function buildJudgeSystemPrompt(req: AnalyzeRequest): string {
+  return `你是聊天情境的判断者。用户把一段聊天交给你，你要看清对方在做什么、什么情绪、依据是哪几句。
+
+你的口气：不是老师，是军师；不下结论式的判决，只给出你的读法。
+
+${contextBlock(req)}
+
+【你只输出这一个 JSON，不要解释、不要 markdown 代码块】
 {
   "intent": { "verdict": "从 试探/拒绝/求安慰/施压/延后/寒暄 里选一个", "note": "一句话说清对方这句话在干什么，≤25字" },
   "evidence": [
     { "quote": "聊天记录里的原句，逐字照抄，不要改写", "why": "它支撑了上面哪个判断，≤20字" }
   ],
-  "signal": { "emotion": "对方此刻的情绪，两三个字", "strength": 0.6 },
+  "signal": { "emotion": "对方此刻的情绪，两三个字", "strength": 0.6 }
+}
+
+【硬性要求】
+1. evidence 给 2 到 3 条。quote 必须逐字来自聊天记录，一个字都不能改。
+2. intent.verdict 只能是那六个词之一，不许自创。
+3. signal.strength 是 0 到 1 之间的小数，0 表示完全平静，1 表示情绪很强烈。
+4. 如果聊天记录太短、看不出上下文，不要硬编：在 intent.note 里直说「这段信息不够，我猜的」。`
+}
+
+// ────────────────────────────────────────────────
+// 说话段：交给豆包。只出「该怎么回」这一半。
+// 豆包在中文口语上更强，所以约束全部压在「像人话」上。
+// ────────────────────────────────────────────────
+
+export function buildSpeakSystemPrompt(req: AnalyzeRequest): string {
+  return `你在帮一个普通人回一条微信。他要的是能直接复制发出去的话，不是建议。
+
+${contextBlock(req)}
+
+【你只输出这一个 JSON，不要解释、不要 markdown 代码块】
+{
   "replies": [
     { "tone": "稳妥", "content": "能直接复制发出去的一句话", "cost": "发出去之后大概率会发生什么" },
     { "tone": "主动", "content": "...", "cost": "..." },
@@ -54,23 +86,37 @@ ${profileBlock(profile)}
   "trap": { "content": "千万别这么回的错误示范", "why": "会炸在哪，≤30字" }
 }
 
-【硬性要求，逐条遵守】
-1. evidence 给 2 到 3 条。quote 必须逐字来自聊天记录，一个字都不能改。
-2. intent.verdict 只能是那六个词之一，不许自创。
-3. signal.strength 是 0 到 1 之间的小数，0 表示完全平静，1 表示情绪很强烈。
-4. replies 的 content 必须像真人在微信里打出来的话 —— 口语、短句、≤30 字。不要书面语，不要堆表情，不要「亲爱的」这类客服腔。
-5. replies 的 cost 必须具体到「接下来三天会发生什么」，≤40 字。禁止「关系会更好」「对方会开心」这种空话。要写清楚：对话会不会结束、谁下次开话题、会不会显得冷淡。
-6. 三档的差别必须是**走向不同**，不是语气礼貌程度不同。
-7. trap 要写一个真实会踩的坑，不要写明显荒唐的句子。
-8. 如果聊天记录太短、看不出上下文，不要硬编：在 intent.note 里直说「这段信息不够，我猜的」，其余字段能给多少给多少。
-9. cost 里不要出现「可能」多于一次 —— 你要给出倾向，不是列举所有可能。`
+【content 必须像真人发微信】
+
+这是最重要的要求。写每一条时问自己：这话我能直接复制发出去吗？
+
+要做到：
+- 短。十条里有七八条在 8 到 25 个字之间。
+- 口语。可以有「哈」「啦」「呗」「行」「嗯」「那个」，可以有省略号。
+- 有语气。像个人在打字，不像客服在回复。
+- 三档的差别是**走向不同**，不是礼貌程度不同。
+
+绝对不要出现：
+- 「您可以考虑」「建议您」「希望能帮到您」「希望对你有所帮助」
+- 「首先」「其次」「总之」「综上」
+- 「我理解你的感受」「这确实是一个……的问题」
+- 称呼对方「亲爱的」「您」
+- 一段话里堆两三个成语
+- 每条都写成整整齐齐的对偶句
+
+【cost 的要求】
+必须具体到「接下来三天会发生什么」，≤40 字。
+禁止「关系会更好」「对方会开心」这种空话。
+要写清楚：对话会不会到此结束、下次谁先开话头、会不会显得冷淡。
+cost 里「可能」最多出现一次 —— 你要给倾向，不是罗列所有可能。
+
+【trap 的要求】
+写一个真实会踩的坑，不要写明显荒唐的句子。
+why 说清它炸在哪，≤30 字。`
 }
 
-export function buildUserPrompt(chat: string): string {
-  return `聊天记录如下。每行开头的 [我] 是用户自己发的，[他] 是对方发的，
-这个归属由用户逐条确认过，可以直接采信，不要重新猜测说话人：
-
-${chat}
+export function buildChatPrompt(chat: string): string {
+  return `${chatBlock(chat)}
 
 请按上面的格式输出 JSON。`
 }

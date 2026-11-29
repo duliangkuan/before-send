@@ -122,7 +122,7 @@ function MultiChips({
                 setAdding(false)
               }
             }}
-            placeholder="自己写"
+            placeholder="输入后回车"
             autoFocus
             className="w-24 rounded-full border px-3 py-1.5 text-xs outline-none"
             style={{ borderColor: 'var(--accent)', color: 'var(--ink)' }}
@@ -217,7 +217,7 @@ export default function ProfileCard({
           </p>
           <input
             value={draft.mbti}
-            onChange={(e) => set('mbti', e.target.value.toUpperCase().slice(0, 4))}
+            onChange={(e) => set('mbti', e.target.value.toUpperCase().slice(0, 12))}
             placeholder="比如 INTP"
             autoComplete="off"
             autoCapitalize="characters"

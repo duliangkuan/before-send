@@ -69,7 +69,7 @@ export default function ChoiceField({
             ))}
           </optgroup>
         ))}
-        <option value={OTHER}>其他（自己写）…</option>
+        <option value={OTHER}>其他</option>
       </select>
 
       {isOther && (

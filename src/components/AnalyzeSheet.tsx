@@ -205,7 +205,7 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
         <>
           <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--sub)' }}>
             贴聊天文字，或者直接 <span style={{ color: 'var(--sage)' }}>Ctrl+V 粘贴一张聊天截图</span>。
-            不用加「我：」「他：」，下一步会让你确认。
+            不用加「我：」「TA：」，下一步会让你确认。
           </p>
 
           <textarea
@@ -342,7 +342,7 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
             style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
           >
             <p className="text-xs" style={{ color: 'var(--sub)' }}>
-              他这句话在干什么
+              TA 这句话在干什么
             </p>
             <p className="mt-1 text-sm font-medium" style={{ color: 'var(--ink)' }}>
               {result.intent.verdict}
@@ -358,7 +358,7 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
           >
             <div className="flex items-center justify-between">
               <p className="text-xs" style={{ color: 'var(--sub)' }}>
-                他现在的情绪
+                TA 现在的情绪
               </p>
               <span className="text-base">{emojiFor(result.signal.emotion)}</span>
             </div>

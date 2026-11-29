@@ -45,7 +45,7 @@ async function speakFallback(env: AnalyzeEnv, req: AnalyzeRequest): Promise<Spea
 /**
  * 一次分析 = 两段并行。
  *
- *   判断段（DeepSeek）：他这话什么意思、什么情绪、依据哪几句
+ *   判断段（DeepSeek）：TA 这话什么意思、什么情绪、依据哪几句
  *   说话段（豆包）：  该怎么回、千万别怎么回
  *
  * 两段同时发起，谁先回来算谁的，总时间取较长的那一个。

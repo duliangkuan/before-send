@@ -33,14 +33,14 @@ ${profileBlock(req.profile)}`
 }
 
 function chatBlock(chat: string): string {
-  return `聊天记录如下。每行开头的 [我] 是用户自己发的，[他] 是对方发的，
+  return `聊天记录如下。每行开头的 [我] 是用户自己发的，[TA] 是对方发的（不区分性别），
 这个归属由用户逐条确认过，可以直接采信，不要重新猜测说话人：
 
 ${chat}`
 }
 
 // ────────────────────────────────────────────────
-// 判断段：交给 DeepSeek。只出「他这话是什么意思」这一半。
+// 判断段：交给 DeepSeek。只出「TA 这话是什么意思」这一半。
 // ────────────────────────────────────────────────
 
 export function buildJudgeSystemPrompt(req: AnalyzeRequest): string {
@@ -72,7 +72,7 @@ ${contextBlock(req)}
 // ────────────────────────────────────────────────
 
 export function buildSpeakSystemPrompt(req: AnalyzeRequest): string {
-  return `你在帮一个普通人回一条微信。他要的是能直接复制发出去的话，不是建议。
+  return `你在帮一个普通人回一条微信。用户要的是能直接复制发出去的话，不是建议。
 
 ${contextBlock(req)}
 

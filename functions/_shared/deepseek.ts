@@ -109,7 +109,7 @@ export async function callDeepSeek(
   return content
 }
 
-/** 只出「他这话是什么意思」这一半：intent / evidence / signal。 */
+/** 只出「TA 这话是什么意思」这一半：intent / evidence / signal。 */
 export async function judge(
   apiKey: string | undefined,
   req: AnalyzeRequest,

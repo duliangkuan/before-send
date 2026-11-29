@@ -88,7 +88,7 @@ export interface Contact extends ContactInput {
 
 /**
  * 一条聊天消息。who 决定气泡在左还是在右，
- * 也决定交给模型时标的是 [我] 还是 [他]。
+ * 也决定交给模型时标的是 [我] 还是 [TA]。
  */
 export interface ChatMessage {
   id: string
@@ -100,7 +100,7 @@ export interface ChatMessage {
  * 把粘贴进来的纯文本拆成消息列表。
  *
  * 微信复制出来的文本不带发言人，所以这里做两件事：
- * 1. 如果某行自己带了「我：」「他：」这类前缀，按前缀判断，并把前缀切掉；
+ * 1. 如果某行自己带了「我：」「TA：」这类中文前缀，按前缀判断，并把前缀切掉；
  * 2. 没带的，按「你一句我一句」交替猜，第一句默认是对方发的
  *    （用户点开这个功能，通常是因为对方刚说了什么）。
  *
@@ -144,10 +144,10 @@ export function parseChatText(raw: string): ChatMessage[] {
   return messages
 }
 
-/** 交给模型时的样子：每行以 [我] 或 [他] 开头，模型不用再猜。 */
+/** 交给模型时的样子：每行以 [我] 或 [TA] 开头，模型不用再猜。 */
 export function formatChatForModel(messages: ChatMessage[]): string {
   return messages
-    .map((m) => `[${m.who === 'me' ? '我' : '他'}] ${m.text}`)
+    .map((m) => `[${m.who === 'me' ? '我' : 'TA'}] ${m.text}`)
     .join('\n')
 }
 

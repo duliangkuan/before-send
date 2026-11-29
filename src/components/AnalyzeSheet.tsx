@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, requestAnalyze } from '../api/analyze'
 import type { AnalyzeResult } from '../shared/analyze'
 import { formatChatForModel, parseChatText, type ChatMessage, type Contact, type Profile } from '../types'
+import { recognizeChatImage } from '../ocr/recognize'
 import ReplyCard from './ReplyCard'
 import EvidenceLinks from './EvidenceLinks'
 import ChatMessages from './ChatMessages'
@@ -70,6 +71,11 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
   const [error, setError] = useState<string | null>(null)
   const timer = useRef<number | null>(null)
   const resultRef = useRef<HTMLDivElement | null>(null)
+  const fileRef = useRef<HTMLInputElement | null>(null)
+
+  const [ocrRunning, setOcrRunning] = useState(false)
+  const [ocrLabel, setOcrLabel] = useState('')
+  const [ocrRatio, setOcrRatio] = useState(0)
 
   useEffect(() => {
     if (!loading) {
@@ -98,6 +104,29 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
     setMessages(parsed)
     setConfirming(true)
     setError(null)
+  }
+
+  async function handleImage(file: File) {
+    setOcrRunning(true)
+    setOcrLabel('正在准备识别引擎…')
+    setOcrRatio(0)
+    setError(null)
+    try {
+      const lines = await recognizeChatImage(file, (p) => {
+        setOcrLabel(p.label)
+        setOcrRatio(p.ratio)
+      })
+      if (lines.length === 0) {
+        setError('这张图里没认出字。换个清楚点的截图，或者直接粘贴文字更快。')
+        return
+      }
+      setMessages(lines.map((l, i) => ({ id: `ocr-${i}`, who: l.who, text: l.text })))
+      setConfirming(true)
+    } catch {
+      setError('识别失败了。可以直接粘贴文字，那条路更稳。')
+    } finally {
+      setOcrRunning(false)
+    }
   }
 
   async function run() {
@@ -169,12 +198,69 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
           <button
             type="button"
             onClick={toConfirm}
-            disabled={chat.trim().length < 2}
+            disabled={chat.trim().length < 2 || ocrRunning}
             className="mt-3 w-full rounded-xl px-4 py-3 text-sm font-medium disabled:opacity-40"
             style={{ background: 'var(--accent)', color: '#fffdf9' }}
           >
             下一步：确认谁说的
           </button>
+
+          <div className="mt-3 flex items-center gap-3">
+            <span className="h-px flex-1" style={{ background: 'var(--line)' }} />
+            <span className="text-[11px]" style={{ color: 'var(--sub)' }}>
+              或者
+            </span>
+            <span className="h-px flex-1" style={{ background: 'var(--line)' }} />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={ocrRunning}
+            className="mt-3 w-full rounded-xl border px-4 py-3 text-sm disabled:opacity-40"
+            style={{
+              borderColor: 'var(--line)',
+              color: 'var(--sage)',
+              background: 'transparent',
+            }}
+          >
+            {ocrRunning ? '正在识别截图…' : '上传聊天截图'}
+          </button>
+
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              if (f) void handleImage(f)
+              e.target.value = ''
+            }}
+          />
+
+          {ocrRunning && (
+            <div className="mt-3">
+              <p className="text-[11px]" style={{ color: 'var(--sub)' }}>
+                {ocrLabel} {Math.round(ocrRatio * 100)}%
+              </p>
+              <div
+                className="mt-1 h-1.5 w-full overflow-hidden rounded-full"
+                style={{ background: 'var(--line)' }}
+              >
+                <div
+                  className="h-full rounded-full transition-[width] duration-300"
+                  style={{
+                    width: `${Math.max(4, Math.round(ocrRatio * 100))}%`,
+                    background: 'var(--sage)',
+                  }}
+                />
+              </div>
+              <p className="mt-2 text-[11px] leading-relaxed" style={{ color: 'var(--sub)' }}>
+                第一次用要下载中文识别包（十几兆），大概等十几秒。之后会快很多。
+              </p>
+            </div>
+          )}
         </>
       )}
 

@@ -2,7 +2,36 @@ import type { AnalyzeRequest } from './types'
 
 const GOAL_VALUES = ['推进', '确认', '修复', '维持', '收手', '看懂']
 
-function profileBlock(p: AnalyzeRequest['profile']): string {
+/**
+ * 每个可选标签都要翻译成「写回复时的硬要求」。
+ *
+ * 模型看不懂「惜字如金」是什么意思，但它看得懂「不超过 15 个字」。
+ * 这是画像能不能真正生效的关键。
+ */
+const PERSONALITY_RULES: Record<string, string> = {
+  内向: '不会一开口就发一大段，话偏少偏克制',
+  外向: '可以稍微热络一点，允许连着说两句',
+  根据场合: '看情况，别太热也别太冷',
+}
+
+const HABIT_RULES: Record<string, string> = {
+  爱用表情: '每条回复带 1–2 个表情符号',
+  惜字如金: '每条回复尽量不超过 15 个字',
+  爱开玩笑: '可以带一点轻松的调侃，别一本正经',
+  习惯性道歉: '语气软一点。但别一上来就说「不好意思」—— 那是要改掉的毛病',
+  爱反问: '可以用反问句收尾，把话头递回去',
+}
+
+const MINEFIELD_RULES: Record<string, string> = {
+  讨厌被说教: '**绝对不许出现「你应该」「建议你」「其实你可以」**',
+  讨厌冷处理: '**不要用「哦」「嗯」「行吧」这种终结话题的词收尾**',
+  讨厌被追问: '不要连着问两个以上的问题',
+  讨厌被敷衍: '**不要用「好的」「知道了」这种敷衍短句**',
+  讨厌被比较: '**绝对不要提「别人怎么样」**',
+}
+
+/** 判断段用：只要知道这人是谁、想要什么，不需要逐条约束。 */
+function profileSummary(p: AnalyzeRequest['profile']): string {
   const lines: string[] = []
   if (p.gender) lines.push(`- 性别：${p.gender}`)
   if (p.personality) lines.push(`- 性格：${p.personality}`)
@@ -10,6 +39,35 @@ function profileBlock(p: AnalyzeRequest['profile']): string {
   if (p.habits.length) lines.push(`- 说话习惯：${p.habits.join('、')}`)
   if (p.minefields.length) lines.push(`- 雷区：${p.minefields.join('、')}`)
   return lines.length ? lines.join('\n') : '- （用户还没填）'
+}
+
+/** 说话段用：把每个标签翻译成「所以你必须怎么写」。 */
+function profileRules(p: AnalyzeRequest['profile']): string {
+  const lines: string[] = []
+
+  if (p.personality) {
+    const rule = PERSONALITY_RULES[p.personality]
+    lines.push(`- 性格 ${p.personality}${rule ? ` → ${rule}` : ''}`)
+  }
+  if (p.mbti) {
+    lines.push(`- MBTI ${p.mbti} → 按这个类型的典型说话方式写`)
+  }
+
+  if (p.habits.length) {
+    lines.push('- **说话习惯（写成回复时必须符合，不符合就算错）**：')
+    for (const h of p.habits) {
+      lines.push(`  · ${h} → ${HABIT_RULES[h] ?? '照着这个习惯的语气写'}`)
+    }
+  }
+
+  if (p.minefields.length) {
+    lines.push('- **雷区（踩到任何一条，这条回复就是废的）**：')
+    for (const m of p.minefields) {
+      lines.push(`  · ${m} → ${MINEFIELD_RULES[m] ?? '避开这类表达'}`)
+    }
+  }
+
+  return lines.length ? lines.join('\n') : '- （用户还没填，按普通人写）'
 }
 
 function goalBlock(contact: AnalyzeRequest['contact']): string {
@@ -20,20 +78,8 @@ function goalBlock(contact: AnalyzeRequest['contact']): string {
   return `- 这段关系用户想要：${contact.goal}`
 }
 
-function contextBlock(req: AnalyzeRequest): string {
-  return `【对方是谁】
-- 称呼：${req.contact.nickname}
-- 关系：${req.contact.relation}${req.contact.relationIsCustom ? '（用户自己写的说法）' : ''}
-
-【这段关系用户想要什么】
-${goalBlock(req.contact)}
-
-【用户自己是什么人】
-${profileBlock(req.profile)}`
-}
-
-function chatBlock(chat: string): string {
-  return `聊天记录如下。每行开头的 [我] 是用户自己发的，[TA] 是对方发的（不区分性别），
+function chatBlock(chat: string, whoLabel = 'TA'): string {
+  return `聊天记录如下。每行开头的 [我] 是用户自己发的，[${whoLabel}] 是对方发的（不区分性别），
 这个归属由用户逐条确认过，可以直接采信，不要重新猜测说话人：
 
 ${chat}`
@@ -48,7 +94,15 @@ export function buildJudgeSystemPrompt(req: AnalyzeRequest): string {
 
 你的口气：不是老师，是军师；不下结论式的判决，只给出你的读法。
 
-${contextBlock(req)}
+【对方是谁】
+- 称呼：${req.contact.nickname}
+- 关系：${req.contact.relation}${req.contact.relationIsCustom ? '（用户自己写的说法）' : ''}
+
+【这段关系用户想要什么】
+${goalBlock(req.contact)}
+
+【用户自己是什么人】
+${profileSummary(req.profile)}
 
 【你只输出这一个 JSON，不要解释、不要 markdown 代码块】
 {
@@ -68,13 +122,22 @@ ${contextBlock(req)}
 
 // ────────────────────────────────────────────────
 // 说话段：交给豆包。只出「该怎么回」这一半。
-// 豆包在中文口语上更强，所以约束全部压在「像人话」上。
 // ────────────────────────────────────────────────
 
 export function buildSpeakSystemPrompt(req: AnalyzeRequest): string {
   return `你在帮一个普通人回一条微信。用户要的是能直接复制发出去的话，不是建议。
 
-${contextBlock(req)}
+【对方是谁】
+- 称呼：${req.contact.nickname}
+- 关系：${req.contact.relation}${req.contact.relationIsCustom ? '（用户自己写的说法）' : ''}
+
+【这段关系用户想要什么】
+${goalBlock(req.contact)}
+
+【这不是背景介绍，是写回复时必须遵守的约束】
+下面每一条都是硬要求。写完每一条回复，逐条对照检查；有一条不符合，就重写。
+
+${profileRules(req.profile)}
 
 【你只输出这一个 JSON，不要解释、不要 markdown 代码块】
 {
@@ -88,12 +151,11 @@ ${contextBlock(req)}
 
 【content 必须像真人发微信】
 
-这是最重要的要求。写每一条时问自己：这话我能直接复制发出去吗？
+写每一条时问自己：这话我能直接复制发出去吗？
 
 要做到：
-- 短。十条里有七八条在 8 到 25 个字之间。
+- 短。十条里有七八条在 8 到 25 个字之间（除非用户的说话习惯要求更长或更短）。
 - 口语。可以有「哈」「啦」「呗」「行」「嗯」「那个」，可以有省略号。
-- 有语气。像个人在打字，不像客服在回复。
 - 三档的差别是**走向不同**，不是礼貌程度不同。
 
 绝对不要出现：

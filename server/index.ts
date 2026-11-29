@@ -2,6 +2,7 @@ import 'dotenv/config'
 import Fastify from 'fastify'
 import cors from '@fastify/cors'
 import type { AnalyzeRequest } from '../src/shared/analyze'
+import { VISION_SYSTEM, VISION_USER, parseVisionResult } from '../functions/_shared/vision'
 import { AnalyzeError, analyze } from './providers/deepseek'
 import { ZhihuError, searchZhihu } from './providers/zhihu'
 
@@ -119,6 +120,82 @@ app.post<{ Body: Partial<AnalyzeRequest> }>('/api/analyze', async (request, repl
       return reply.code(502).send({ error: message, detail: err.message })
     }
     return reply.code(500).send({ error: '服务器内部错误。' })
+  }
+})
+
+/**
+ * 读聊天截图：交给 deepseek-flash 的视觉能力，直接返回「谁说了什么」。
+ * 不自己算坐标 —— 模型看得懂气泡在左还是右，也看得懂表情包。
+ */
+app.post<{ Body: { image?: string } }>('/api/parse-chat', async (request, reply) => {
+  if (!allow(`parse:${request.ip}`, 15)) {
+    return reply.code(429).send({ error: '读图太频繁了，等一分钟再试。' })
+  }
+
+  const key = process.env.DEEPSEEK_API_KEY
+  if (!key) {
+    return reply.code(500).send({ error: '服务器没读到 DeepSeek 的 Key，检查 .env 后重启。' })
+  }
+
+  const image = typeof request.body?.image === 'string' ? request.body.image : ''
+  if (!image.startsWith('data:image/')) {
+    return reply.code(400).send({ error: '缺少图片数据。' })
+  }
+  if (image.length > 7_000_000) {
+    return reply.code(400).send({ error: '截图太大了，压缩一下再传。' })
+  }
+
+  try {
+    const upstream = await fetch('https://api.deepseek.com/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        model: 'deepseek-flash',
+        messages: [
+          { role: 'system', content: VISION_SYSTEM },
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: VISION_USER },
+              { type: 'image_url', image_url: { url: image, detail: 'high' } },
+            ],
+          },
+        ],
+        temperature: 0,
+        max_tokens: 1600,
+      }),
+    })
+
+    if (!upstream.ok) {
+      const detail = await upstream.text()
+      let message = '读图服务出问题了，稍后再试。'
+      if (/401|403/.test(String(upstream.status))) {
+        message = 'DeepSeek 说这个 Key 不对。'
+      } else if (/402/.test(String(upstream.status))) {
+        message = 'DeepSeek 账户余额不足。'
+      } else if (/429/.test(String(upstream.status))) {
+        message = '调用太频繁了，等几秒再试。'
+      }
+      return reply.code(502).send({ error: message, detail: detail.slice(0, 300) })
+    }
+
+    const data = (await upstream.json()) as { choices?: { message?: { content?: string } }[] }
+    const raw = data.choices?.[0]?.message?.content ?? ''
+    const messages = parseVisionResult(raw)
+
+    if (messages.length === 0) {
+      return reply
+        .code(422)
+        .send({ error: '图里的聊天没读出来。换一张更清晰的截图，或者直接粘贴文字。' })
+    }
+
+    return { messages }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '未知错误'
+    return reply.code(502).send({ error: '连不上读图服务，检查网络后再试。', detail: msg })
   }
 })
 

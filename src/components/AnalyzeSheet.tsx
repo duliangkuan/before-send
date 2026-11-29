@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, requestAnalyze } from '../api/analyze'
 import type { AnalyzeResult } from '../shared/analyze'
 import { formatChatForModel, parseChatText, type ChatMessage, type Contact, type Profile } from '../types'
@@ -106,10 +106,10 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
     setError(null)
   }
 
-  async function handleImage(file: File) {
+  const handleImage = useCallback(async (file: File) => {
     setOcrRunning(true)
-    setOcrLabel('正在准备识别引擎…')
-    setOcrRatio(0)
+    setOcrLabel('正在处理截图…')
+    setOcrRatio(0.1)
     setError(null)
     try {
       const lines = await recognizeChatImage(file, (p) => {
@@ -117,17 +117,41 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
         setOcrRatio(p.ratio)
       })
       if (lines.length === 0) {
-        setError('这张图里没认出字。换个清楚点的截图，或者直接粘贴文字更快。')
+        setError('这张图里没读出聊天内容。换一张更清晰的截图，或者直接粘贴文字。')
         return
       }
-      setMessages(lines.map((l, i) => ({ id: `ocr-${i}`, who: l.who, text: l.text })))
+      setMessages(lines.map((l, i) => ({ id: `img-${i}`, who: l.who, text: l.text })))
       setConfirming(true)
-    } catch {
-      setError('识别失败了。可以直接粘贴文字，那条路更稳。')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '读图失败了，可以直接粘贴文字。')
     } finally {
       setOcrRunning(false)
     }
-  }
+  }, [])
+
+  // 直接 Ctrl+V 粘贴截图，不用先存成文件再选。
+  // 必须放在 handleImage 定义之后 —— 否则 useCallback 还没赋值就被引用了。
+  useEffect(() => {
+    if (confirming || ocrRunning) return
+
+    function onPaste(e: ClipboardEvent) {
+      const items = e.clipboardData?.items
+      if (!items) return
+      for (const item of Array.from(items)) {
+        if (item.kind === 'file' && item.type.startsWith('image/')) {
+          const file = item.getAsFile()
+          if (file) {
+            e.preventDefault()
+            void handleImage(file)
+            return
+          }
+        }
+      }
+    }
+
+    document.addEventListener('paste', onPaste)
+    return () => document.removeEventListener('paste', onPaste)
+  }, [confirming, ocrRunning, handleImage])
 
   async function run() {
     setLoading(true)
@@ -180,7 +204,8 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
       {!confirming && (
         <>
           <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--sub)' }}>
-            把这会儿的聊天贴进来（最近十来条就够）。不用加「我：」「他：」，下一步会让你确认。
+            贴聊天文字，或者直接 <span style={{ color: 'var(--sage)' }}>Ctrl+V 粘贴一张聊天截图</span>。
+            不用加「我：」「他：」，下一步会让你确认。
           </p>
 
           <textarea
@@ -257,7 +282,7 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
                 />
               </div>
               <p className="mt-2 text-[11px] leading-relaxed" style={{ color: 'var(--sub)' }}>
-                第一次用要下载中文识别包（十几兆），大概等十几秒。之后会快很多。
+                正在把截图交给模型读，一般几秒钟。
               </p>
             </div>
           )}

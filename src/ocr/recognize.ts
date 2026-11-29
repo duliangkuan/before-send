@@ -1,5 +1,3 @@
-import { createWorker } from 'tesseract.js'
-
 export interface OcrLine {
   who: 'me' | 'them'
   text: string
@@ -10,6 +8,59 @@ export interface OcrProgress {
   label: string
   /** 0-1 */
   ratio: number
+}
+
+/**
+ * 识别引擎用 CDN 动态加载，不打进构建产物。
+ * 这样 npm 依赖里不需要 tesseract.js，构建轻、也不容易在
+ * Windows / Vercel 上出各种打包问题。
+ */
+const OCR_CDNS = [
+  'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
+  'https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js',
+  'https://fastly.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
+]
+
+interface OcrWorker {
+  recognize: (image: File | string | Blob) => Promise<{ data: unknown }>
+  terminate: () => Promise<unknown>
+}
+
+interface TesseractGlobal {
+  createWorker: (
+    lang: string,
+    oem?: number,
+    options?: Record<string, unknown>,
+  ) => Promise<OcrWorker>
+}
+
+declare global {
+  interface Window {
+    Tesseract?: TesseractGlobal
+  }
+}
+
+async function loadTesseract(onProgress?: (p: OcrProgress) => void): Promise<TesseractGlobal> {
+  if (window.Tesseract) return window.Tesseract
+
+  for (const url of OCR_CDNS) {
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        script.onload = () => resolve()
+        script.onerror = () => reject(new Error('script load failed'))
+        document.head.appendChild(script)
+        onProgress?.({ label: '正在加载识别引擎…', ratio: 0.05 })
+      })
+      if (window.Tesseract) return window.Tesseract
+    } catch {
+      // 换下一个 CDN
+    }
+  }
+
+  throw new Error('识别引擎加载失败')
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -52,7 +103,9 @@ export async function recognizeChatImage(
   file: File,
   onProgress?: (p: OcrProgress) => void,
 ): Promise<OcrLine[]> {
-  const worker = await createWorker('chi_sim', 1, {
+  const Tesseract = await loadTesseract(onProgress)
+
+  const worker = await Tesseract.createWorker('chi_sim', 1, {
     logger: (m: { status?: string; progress?: number }) => {
       const status = typeof m.status === 'string' ? m.status : ''
       const ratio = typeof m.progress === 'number' ? m.progress : 0
@@ -62,12 +115,12 @@ export async function recognizeChatImage(
 
   try {
     const { data } = await worker.recognize(file)
-    const imageWidth =
-      typeof (data as { imageWidth?: unknown }).imageWidth === 'number'
-        ? (data as { imageWidth: number }).imageWidth
-        : 0
 
-    const rawLines = (data as { lines?: RawLine[] }).lines ?? []
+    // OCR 的返回结构没有完整类型声明，先转成通用结构再按类型取值。
+    const raw = data as unknown as Record<string, unknown>
+    const imageWidth = typeof raw.imageWidth === 'number' ? raw.imageWidth : 0
+    const rawLines = Array.isArray(raw.lines) ? (raw.lines as RawLine[]) : []
+
     const out: OcrLine[] = []
 
     for (const line of rawLines) {

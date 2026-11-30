@@ -70,6 +70,38 @@ function profileRules(p: AnalyzeRequest['profile']): string {
   return lines.length ? lines.join('\n') : '- （用户还没填，按普通人写）'
 }
 
+/** 画像里最容易被场景常识压掉的两条：表情和玩笑。单独强调。 */
+function profileHardCheck(p: AnalyzeRequest['profile']): string {
+  const checks: string[] = []
+
+  if (p.habits.includes('爱用表情')) {
+    checks.push('三条回复**每一条都必须带至少一个表情符号**（🙂😅👍🤔这类），一个都不许少')
+  }
+  if (p.habits.includes('爱开玩笑')) {
+    checks.push('三条回复里**至少有两条要带点调侃或俏皮**，不能全是正经话')
+  }
+  if (p.habits.includes('惜字如金')) {
+    checks.push('三条回复**每条都不超过 15 个字**，超过就砍')
+  }
+  if (p.habits.includes('习惯性道歉')) {
+    checks.push('语气要软，允许出现「那个」「可能」这类缓冲词')
+  }
+  if (p.habits.includes('爱反问')) {
+    checks.push('三条里**至少有一条用反问句收尾**')
+  }
+  if (p.minefields.includes('讨厌被说教')) {
+    checks.push('**禁止出现「你应该」「建议你」「其实你可以」「不如试试」**')
+  }
+  if (p.minefields.includes('讨厌被敷衍')) {
+    checks.push('**禁止只回「好的」「知道了」「嗯」这种两三个字的敷衍句**')
+  }
+  if (p.minefields.includes('讨厌冷处理')) {
+    checks.push('**禁止用「哦」「嗯」「行吧」结尾**')
+  }
+
+  return checks.length ? checks.map((c, i) => `${i + 1}. ${c}`).join('\n') : ''
+}
+
 function goalBlock(contact: AnalyzeRequest['contact']): string {
   if (contact.goalIsCustom) {
     return `- 用户自己写的是：「${contact.goal}」
@@ -125,6 +157,14 @@ ${profileSummary(req.profile)}
 // ────────────────────────────────────────────────
 
 export function buildSpeakSystemPrompt(req: AnalyzeRequest): string {
+  const hardCheck = profileHardCheck(req.profile)
+  const hardCheckBlock = hardCheck
+    ? `
+【输出前逐条自检，有一条不满足就把那条重写】
+${hardCheck}
+`
+    : ''
+
   return `你在帮一个普通人回一条微信。用户要的是能直接复制发出去的话，不是建议。
 
 【对方是谁】
@@ -138,6 +178,17 @@ ${goalBlock(req.contact)}
 下面每一条都是硬要求。写完每一条回复，逐条对照检查；有一条不符合，就重写。
 
 ${profileRules(req.profile)}
+
+【当画像和你的常识冲突时，以画像为准】
+你可能会想「跟老板说话不该发表情」「这个人不可能开这种玩笑」。
+停 —— 那是你的判断，不是用户的。
+
+用户填了「爱用表情」，就带表情，哪怕对方是老板。
+用户填了「爱开玩笑」，就调侃，哪怕对方是领导。
+
+思考方式要换：不是「给老板发微信该怎么发」，
+而是「一个爱发表情的人，会给老板怎么发这条」。
+${hardCheckBlock}
 
 【你只输出这一个 JSON，不要解释、不要 markdown 代码块】
 {

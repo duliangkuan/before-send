@@ -17,6 +17,8 @@ export interface AnalyzeResult {
   signal: { emotion: string; strength: number }
   replies: ReplyOption[]
   trap: { content: string; why: string }
+  /** 判断段顺手生成的知乎检索问题；可能为空串。 */
+  searchQuery: string
 }
 
 export interface ProfilePayload {
@@ -98,6 +100,8 @@ export function parseAnalyzeResult(raw: unknown): AnalyzeResult | null {
     replies.push({ tone: ri.tone, content: ri.content, cost: ri.cost })
   }
 
+  const rawQuery = typeof o.searchQuery === 'string' ? o.searchQuery.trim() : ''
+
   return {
     intent: { verdict: intent.verdict, note: intent.note },
     evidence,
@@ -107,5 +111,6 @@ export function parseAnalyzeResult(raw: unknown): AnalyzeResult | null {
     },
     replies,
     trap: { content: trap.content, why: trap.why },
+    searchQuery: rawQuery.replace(/\s+/g, ' ').slice(0, 20),
   }
 }

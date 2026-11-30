@@ -21,6 +21,8 @@ export interface JudgeResult {
   intent: { verdict: string; note: string }
   evidence: EvidenceItem[]
   signal: { emotion: string; strength: number }
+  /** 拿去知乎搜的问题式短语；模型没给就空串，前端会退回模板拼。 */
+  searchQuery: string
 }
 
 function safeJson(text: string): unknown {
@@ -58,6 +60,10 @@ export function parseJudgeResult(raw: unknown): JudgeResult | null {
     evidence.push({ quote: ei.quote, why: ei.why })
   }
 
+  // searchQuery 是锦上添花：缺失或超长都不该让整次判断作废，裁一下继续。
+  const rawQuery = typeof o.searchQuery === 'string' ? o.searchQuery.trim() : ''
+  const searchQuery = rawQuery.replace(/\s+/g, ' ').slice(0, 20)
+
   return {
     intent: { verdict: intent.verdict, note: intent.note },
     evidence,
@@ -65,6 +71,7 @@ export function parseJudgeResult(raw: unknown): JudgeResult | null {
       emotion: signal.emotion,
       strength: Math.min(1, Math.max(0, signal.strength)),
     },
+    searchQuery,
   }
 }
 

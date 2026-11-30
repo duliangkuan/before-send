@@ -1,14 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import {
-  GOAL_OPTIONS,
-  makePreset,
-  RELATION_GROUPS,
-  type ChoiceValue,
-  type ContactInput,
-} from '../types'
+import { makePreset, RELATION_GROUPS, type ChoiceValue, type ContactInput } from '../types'
 import ChoiceField from './ChoiceField'
 
 interface Props {
+  /** 编辑已有卡片时传进来预填；不传就是新建。 */
+  initial?: ContactInput
+  /** 新建是「建一段关系」，编辑是「存下来」。 */
+  submitLabel?: string
   onSubmit: (input: ContactInput) => void
   onCancel: () => void
 }
@@ -18,22 +16,15 @@ const relationGroups = RELATION_GROUPS.map((g) => ({
   options: g.roles.map((r) => ({ value: r })),
 }))
 
-const goalGroups = [
-  {
-    group: '这段关系你想怎么样',
-    options: GOAL_OPTIONS.map((g) => ({ value: g.value, hint: g.hint })),
-  },
-]
+/**
+ * 卡片只问两件事：叫TA什么、TA是谁。
+ * 「这段关系你想怎么样」不在这里——那是每一次对话的目的，放在分析页选。
+ */
+export default function ContactForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
+  const [nickname, setNickname] = useState(initial?.nickname ?? '')
+  const [relation, setRelation] = useState<ChoiceValue>(initial?.relation ?? makePreset('朋友'))
 
-export default function ContactForm({ onSubmit, onCancel }: Props) {
-  const [nickname, setNickname] = useState('')
-  const [relation, setRelation] = useState<ChoiceValue>(makePreset('上司'))
-  const [goal, setGoal] = useState<ChoiceValue>(makePreset('修复'))
-
-  const canSave =
-    nickname.trim().length > 0 &&
-    relation.value.trim().length > 0 &&
-    goal.value.trim().length > 0
+  const canSave = nickname.trim().length > 0 && relation.value.trim().length > 0
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -41,7 +32,8 @@ export default function ContactForm({ onSubmit, onCancel }: Props) {
     onSubmit({
       nickname: nickname.trim(),
       relation: { value: relation.value.trim(), isCustom: relation.isCustom },
-      goal: { value: goal.value.trim(), isCustom: goal.isCustom },
+      // 老数据里的目的原样带回去，别因为这里不展示就丢了。
+      goal: initial?.goal,
     })
   }
 
@@ -58,7 +50,7 @@ export default function ContactForm({ onSubmit, onCancel }: Props) {
       style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
     >
       <h2 className="text-base font-medium" style={{ color: 'var(--ink)' }}>
-        新建一段关系
+        {initial ? '改这段关系' : '新建一段关系'}
       </h2>
 
       <label className="mt-5 block text-xs" style={{ color: 'var(--sub)' }}>
@@ -69,9 +61,8 @@ export default function ContactForm({ onSubmit, onCancel }: Props) {
         onChange={(e) => setNickname(e.target.value)}
         placeholder="比如：老板、妈、A"
         autoComplete="off"
-        className="mt-2 w-full rounded-xl border px-4 py-3 outline-none"
+        className="mt-1.5 w-full rounded-xl border px-4 py-3 text-sm outline-none"
         style={fieldStyle}
-        autoFocus
       />
 
       <div className="mt-4">
@@ -80,17 +71,7 @@ export default function ContactForm({ onSubmit, onCancel }: Props) {
           groups={relationGroups}
           value={relation}
           onChange={setRelation}
-          customPlaceholder="比如：带我的师傅"
-        />
-      </div>
-
-      <div className="mt-4">
-        <ChoiceField
-          label="这段关系你想怎么样"
-          groups={goalGroups}
-          value={goal}
-          onChange={setGoal}
-          customPlaceholder="比如：回到以前那样"
+          customPlaceholder="比如：前同事、房东"
         />
       </div>
 
@@ -109,7 +90,7 @@ export default function ContactForm({ onSubmit, onCancel }: Props) {
           className="flex-1 rounded-xl px-4 py-3 text-sm font-medium disabled:opacity-40"
           style={{ background: 'var(--accent)', color: '#fffdf9' }}
         >
-          保存
+          {submitLabel ?? (initial ? '存下来' : '建好')}
         </button>
       </div>
     </form>

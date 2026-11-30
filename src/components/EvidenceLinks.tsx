@@ -4,9 +4,13 @@ import type { ZhihuHit } from '../shared/analyze'
 
 interface Props {
   query: string
+  /** 我和对方是什么关系，服务端拿它筛掉别的关系的讨论。 */
+  relation: string
+  /** 这段关系我想怎么样，服务端拿它给结果排序（不筛选）。 */
+  goal: string
 }
 
-export default function EvidenceLinks({ query }: Props) {
+export default function EvidenceLinks({ query, relation, goal }: Props) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [hits, setHits] = useState<ZhihuHit[]>([])
@@ -20,7 +24,7 @@ export default function EvidenceLinks({ query }: Props) {
     if (hits.length > 0) return
     setLoading(true)
     setNote(null)
-    const res = await searchEvidence(query)
+    const res = await searchEvidence(query, relation, goal)
     setHits(res.hits)
     setNote(res.note ?? null)
     setLoading(false)

@@ -1,33 +1,64 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, requestAnalyze } from '../api/analyze'
 import type { AnalyzeResult } from '../shared/analyze'
-import { formatChatForModel, parseChatText, type ChatMessage, type Contact, type Profile } from '../types'
+import {
+  formatChatForModel,
+  GOAL_OPTIONS,
+  makePreset,
+  parseChatText,
+  type ChatMessage,
+  type ChoiceValue,
+  type Contact,
+  type Profile,
+} from '../types'
+import ChoiceField from './ChoiceField'
 import { recognizeChatImage } from '../ocr/recognize'
+import { db } from '../db'
 import ReplyCard from './ReplyCard'
 import EvidenceLinks from './EvidenceLinks'
 import ChatMessages from './ChatMessages'
+
+const goalGroups = [
+  {
+    group: '这段对话你想达成什么',
+    options: GOAL_OPTIONS.map((g) => ({ value: g.value, hint: g.hint })),
+  },
+]
 
 interface Props {
   contact: Contact
   profile: Profile
   onClose: () => void
+  /** 存下一条历史后通知外层刷新。 */
+  onSaved?: () => void
 }
 
 /**
- * 拿最后一句「对方」说的话 + 关系类型去知乎搜。
- * 不能直接取最后一行——最后一句常常是我自己回的，搜自己的话没意义。
+ * 知乎检索词。
+ *
+ * 以前是「关系 + 对方最后一句的前 20 字」，本质是把聊天原话切一刀，
+ * 知乎只能命中「吃饭」「累」这种字面词，返回的文章跟语境无关。
+ * 现在优先用判断段给的 searchQuery（它读过语境，会写成一句问题），
+ * 拿不到才退回「关系 情绪 判断 怎么回复」这种模板。
  */
-function buildQuery(relation: string, messages: ChatMessage[]): string {
-  let picked = ''
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    if (messages[i].who === 'them') {
-      picked = messages[i].text
-      break
-    }
+function buildQuery(input: {
+  searchQuery?: string
+  relation: string
+  verdict: string
+  emotion: string
+  messages: ChatMessage[]
+}): string {
+  const fromModel = (input.searchQuery ?? '').replace(/\s+/g, ' ').trim()
+  if (fromModel.length >= 4) return fromModel.slice(0, 20)
+
+  const parts = [input.relation, input.emotion, input.verdict].filter((s) => s && s.trim())
+  if (parts.length >= 2) return `${parts.join(' ')} 怎么回复`.slice(0, 20)
+
+  // 连判断都没有（极少见）：只取最后一句的关键词，别整句丢过去。
+  for (let i = input.messages.length - 1; i >= 0; i -= 1) {
+    if (input.messages[i].who === 'them') return input.messages[i].text.slice(0, 10)
   }
-  if (!picked) picked = messages[messages.length - 1]?.text ?? ''
-  const q = `${relation} ${picked.slice(0, 20)}`.trim()
-  return q || relation
+  return input.relation
 }
 
 const EMOJI: Record<string, string> = {
@@ -55,13 +86,15 @@ function emojiFor(emotion: string): string {
   return bitter.length ? EMOJI[bitter[0]] : '💬'
 }
 
-export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
+export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Props) {
   const demoMessages = useMemo(
     () => (contact.demoChat ? parseChatText(contact.demoChat) : []),
     [contact.demoChat],
   )
 
   const [chat, setChat] = useState('')
+  // 目的属于这一次对话，不写到卡片上；老卡片里存过就拿来当默认值。
+  const [goal, setGoal] = useState<ChoiceValue>(contact.goal ?? makePreset('看懂'))
   const [messages, setMessages] = useState<ChatMessage[]>(demoMessages)
   // 演示数据直接进确认态；真实场景让用户先贴、再确认发言人
   const [confirming, setConfirming] = useState(demoMessages.length > 0)
@@ -164,8 +197,8 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
           nickname: contact.nickname,
           relation: contact.relation.value,
           relationIsCustom: contact.relation.isCustom,
-          goal: contact.goal.value,
-          goalIsCustom: contact.goal.isCustom,
+          goal: goal.value,
+          goalIsCustom: goal.isCustom,
         },
         profile: {
           gender: profile.gender,
@@ -176,6 +209,22 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
         },
       })
       setResult(res)
+
+      // 留痕：成功才写，失败不写。写不进去也不该让这次结果消失。
+      try {
+        await db.analyses.add({
+          contactId: contact.id,
+          createdAt: Date.now(),
+          goal: goal.value,
+          nickname: contact.nickname,
+          relation: contact.relation.value,
+          messages,
+          result: res,
+        })
+        onSaved?.()
+      } catch (err) {
+        console.warn('[history] 这条记录没存上', err)
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : '出了点问题，再试一次。')
     } finally {
@@ -203,6 +252,19 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
 
       {!confirming && (
         <>
+          <div className="mt-4 rounded-xl border px-4 py-3" style={{ borderColor: 'var(--line)' }}>
+            <ChoiceField
+              label="这段对话你想达成什么"
+              groups={goalGroups}
+              value={goal}
+              onChange={setGoal}
+              customPlaceholder="比如：只想别吵起来"
+            />
+            <p className="mt-2 text-[11px] leading-relaxed" style={{ color: 'var(--sub)' }}>
+              只对这一次分析生效，不会改到「{contact.nickname}」那张卡上。
+            </p>
+          </div>
+
           <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--sub)' }}>
             贴聊天文字，或者直接 <span style={{ color: 'var(--sage)' }}>Ctrl+V 粘贴一张聊天截图</span>。
             不用加「我：」「TA：」，下一步会让你确认。
@@ -397,7 +459,17 @@ export default function AnalyzeSheet({ contact, profile, onClose }: Props) {
               ))}
             </ul>
 
-            <EvidenceLinks query={buildQuery(contact.relation.value, messages)} />
+            <EvidenceLinks
+              query={buildQuery({
+                searchQuery: result.searchQuery,
+                relation: contact.relation.value,
+                verdict: result.intent.verdict,
+                emotion: result.signal.emotion,
+                messages,
+              })}
+              relation={contact.relation.value}
+              goal={goal.value}
+            />
           </div>
 
           <div className="space-y-2">

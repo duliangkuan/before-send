@@ -115,14 +115,11 @@ export default function ContactList({
                   {c.relation.value}
                 </span>
               </div>
-              <p className="mt-1 text-xs" style={{ color: 'var(--sage)' }}>
-                {c.goal.value}
-                {c.profileOverride && (
-                  <span className="ml-2" style={{ color: 'var(--warm)' }}>
-                    · 画像单独设过
-                  </span>
-                )}
-              </p>
+              {c.profileOverride && (
+                <p className="mt-1 text-xs" style={{ color: 'var(--warm)' }}>
+                  · 画像单独设过
+                </p>
+              )}
             </button>
           </li>
         ))}

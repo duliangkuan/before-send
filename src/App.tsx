@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+﻿import { useCallback, useEffect, useState } from 'react'
 import { db, PROFILE_ID } from './db'
 import { EMPTY_PROFILE, type Contact, type ContactInput, type Profile } from './types'
 import { DEMO_CONTACTS, DEMO_PROFILE } from './data/demoSeed'
@@ -53,6 +53,15 @@ export default function App() {
     }
   }
 
+  async function handleUpdateContact(contactId: number, input: ContactInput) {
+    await db.contacts.update(contactId, {
+      nickname: input.nickname,
+      relation: input.relation,
+      goal: input.goal,
+      updatedAt: Date.now(),
+    })
+    setContacts(await db.contacts.toArray())
+  }
   async function handleSaveOverride(contactId: number, override: Partial<Profile> | undefined) {
     try {
       await db.contacts.update(contactId, {
@@ -164,6 +173,7 @@ export default function App() {
               globalProfile={profile}
               onBack={() => setView({ name: 'list' })}
               onSaveOverride={(override) => handleSaveOverride(opened.id, override)}
+              onUpdate={(input) => handleUpdateContact(opened.id, input)}
             />
           ) : (
             <p className="text-sm" style={{ color: 'var(--sub)' }}>

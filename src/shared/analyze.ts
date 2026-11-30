@@ -17,6 +17,8 @@ export interface AnalyzeResult {
   signal: { emotion: string; strength: number }
   replies: ReplyOption[]
   trap: { content: string; why: string }
+  /** 判断段顺手生成的知乎检索问题；可能缺省或为空串。 */
+  searchQuery?: string
 }
 
 export interface ProfilePayload {

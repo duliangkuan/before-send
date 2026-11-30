@@ -1,8 +1,9 @@
-import 'dotenv/config'
+﻿import 'dotenv/config'
 import Fastify from 'fastify'
 import cors from '@fastify/cors'
 import type { AnalyzeRequest } from '../src/shared/analyze'
 import { runAnalyze } from '../functions/_shared/analyze-core'
+import { filterHitsByRelation } from '../functions/_shared/relation-filter'
 import { AnalyzeError } from '../functions/_shared/deepseek'
 import { VISION_SYSTEM, VISION_USER, parseVisionResult } from '../functions/_shared/vision'
 import { ZhihuError, searchZhihu } from './providers/zhihu'
@@ -39,7 +40,7 @@ app.get('/api/health', async () => ({
   speakModel: process.env.ARK_MODEL ?? '(未配置，将降级用 DeepSeek)',
 }))
 
-app.get<{ Querystring: { q?: string; count?: string } }>(
+app.get<{ Querystring: { q?: string; count?: string; relation?: string; goal?: string } }>(
   '/api/search',
   async (request, reply) => {
     if (!allow(`search:${request.ip}`, 20)) {
@@ -52,11 +53,24 @@ app.get<{ Querystring: { q?: string; count?: string } }>(
     }
 
     const count = Number(request.query.count ?? 3)
+    const relation = (request.query.relation ?? '').trim()
+    const goal = (request.query.goal ?? '').trim()
 
     try {
-      const hits = await searchZhihu(q, Number.isFinite(count) ? count : 3)
-      if (hits.length === 0) {
+      const found = await searchZhihu(q, Number.isFinite(count) ? count : 3)
+      if (found.length === 0) {
         return { hits: [], note: '没搜到相关的知乎内容，换个说法再试。' }
+      }
+      // 关键词带了关系也可能被拖到别的关系的贴上，结果侧再筛一遍。
+      const { hits, dropped } = filterHitsByRelation(found, relation, goal)
+      if (hits.length === 0) {
+        return {
+          hits: [],
+          note:
+            dropped > 0
+              ? `知乎上这几条都是别的关系的讨论，跟「${relation}」不合适，先不给你了。`
+              : '没搜到相关的知乎内容。',
+        }
       }
       return { hits }
     } catch (err) {

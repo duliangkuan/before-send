@@ -3,11 +3,13 @@ import {
   normalizeChoice,
   PRESET_GOALS,
   PRESET_ROLES,
+  type ChatMessage,
   type Contact,
   type ContactInput,
   type Profile,
   type ProfileRow,
 } from '../types'
+import type { AnalyzeResult } from '../shared/analyze'
 
 /** 插入联系人的形状：没有 id，但可以带局部画像覆盖和演示对话。 */
 export type NewContact = ContactInput & {
@@ -15,6 +17,26 @@ export type NewContact = ContactInput & {
   updatedAt: number
   profileOverride?: Partial<Profile>
   demoChat?: string
+}
+
+/**
+ * 一次分析的留痕。
+ *
+ * 存快照而不是引用：提示词、关系名、目的都会变，改完之后旧记录不能被改写，
+ * 所以这里把「当时用的关系/目的」和「当时出的结果」整份存下来。
+ */
+export interface AnalysisRecord {
+  id?: number
+  contactId: number
+  createdAt: number
+  /** 这次分析用的目的（六个里的一个或自定义）。 */
+  goal: string
+  /** 当时的称呼与关系，关系被改过也说得清那次按什么算的。 */
+  nickname: string
+  relation: string
+  /** 聊天原文的气泡序列，用来在历史里还原成聊天记录的样子。 */
+  messages: ChatMessage[]
+  result: AnalyzeResult
 }
 
 /**
@@ -26,6 +48,7 @@ class BeforeSendDB extends Dexie {
   // （值为 undefined），把 Dexie 构造函数里动态挂上的表覆盖掉。
   declare contacts: Table<Contact, number, NewContact>
   declare profile: Table<ProfileRow, number>
+  declare analyses: Table<AnalysisRecord, number>
 
   constructor() {
     super('before-send')
@@ -53,6 +76,13 @@ class BeforeSendDB extends Dexie {
             }
           }),
       )
+
+    // v3：每次分析留一条记录（历史）。不影响已有两张表。
+    this.version(3).stores({
+      contacts: '++id, nickname, createdAt',
+      profile: 'id',
+      analyses: '++id, contactId, createdAt',
+    })
   }
 }
 

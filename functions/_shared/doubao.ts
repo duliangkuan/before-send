@@ -1,7 +1,18 @@
 import { REPLY_TONES, type AnalyzeRequest, type ReplyOption } from './types'
 import { buildSpeakSystemPrompt, buildChatPrompt } from './prompt'
+import { pickBest } from './reply-score'
 
 const ENDPOINT = 'https://ark.cn-beijing.volces.com/api/v3/chat/completions'
+
+/**
+ * 一次分析同时发两版，温度一低一高，按 reply-score 的可判定指标挑更好的那版。
+ *
+ * 为什么：同一段聊天跑两遍，质量能差一个档（实测案例4 一次收尾一次接住）。
+ * 并行发两版不增加等待时间（总耗时取较慢那版），只多花一份 token。
+ * 温度从原来的 0.8 降到 0.55 / 0.75，是为了压方差 —— 0.8 那档偶尔会写出
+ * 「稳妥的代价是对话中断」这种自相矛盾的东西。
+ */
+const TEMPERATURES = [0.55, 0.75]
 
 export class SpeakError extends Error {
   readonly kind: 'config' | 'upstream' | 'parse'
@@ -69,19 +80,12 @@ export function parseSpeakResult(raw: unknown): SpeakResult | null {
   }
 }
 
-/**
- * 让豆包写三条回复和那条「千万别这么回」。
- * 用一个对中文口语做过强化的模型（doubao-seed-character），
- * 目的是让写出来的话能直接复制发出去。
- */
-export async function speak(
-  apiKey: string | undefined,
-  model: string | undefined,
+async function callDoubao(
+  apiKey: string,
+  model: string,
   req: AnalyzeRequest,
+  temperature: number,
 ): Promise<SpeakResult> {
-  if (!apiKey) throw new SpeakError('没有配置 ARK_API_KEY', 'config')
-  if (!model) throw new SpeakError('没有配置 ARK_MODEL', 'config')
-
   const res = await fetch(ENDPOINT, {
     method: 'POST',
     headers: {
@@ -94,7 +98,7 @@ export async function speak(
         { role: 'system', content: buildSpeakSystemPrompt(req) },
         { role: 'user', content: buildChatPrompt(req.chat) },
       ],
-      temperature: 0.8,
+      temperature,
       max_tokens: 1200,
     }),
     signal: AbortSignal.timeout(30_000),
@@ -116,4 +120,40 @@ export async function speak(
   const parsed = parseSpeakResult(safeJson(content))
   if (!parsed) throw new SpeakError('豆包输出不符合结构', 'parse')
   return parsed
+}
+
+/**
+ * 让豆包写三条回复和那条「千万别这么回」。
+ * 用一个对中文口语做过强化的模型（doubao-seed-character），
+ * 目的是让写出来的话能直接复制发出去。
+ */
+export async function speak(
+  apiKey: string | undefined,
+  model: string | undefined,
+  req: AnalyzeRequest,
+): Promise<SpeakResult> {
+  if (!apiKey) throw new SpeakError('没有配置 ARK_API_KEY', 'config')
+  if (!model) throw new SpeakError('没有配置 ARK_MODEL', 'config')
+
+  const settled = await Promise.allSettled(
+    TEMPERATURES.map((t) => callDoubao(apiKey, model, req, t)),
+  )
+
+  const candidates: SpeakResult[] = []
+  for (const s of settled) {
+    if (s.status === 'fulfilled') candidates.push(s.value)
+  }
+
+  if (candidates.length === 0) {
+    // 两版全挂：把第一个错误抛出去，让 analyze-core 走 DeepSeek 降级。
+    const first = settled.find((s) => s.status === 'rejected')
+    if (first && first.status === 'rejected') throw first.reason
+    throw new SpeakError('豆包两版都没解析出来', 'parse')
+  }
+
+  const { best, score, issues } = pickBest(candidates, req.chat)
+  if (issues.length) {
+    console.log(`[doubao] 选中 ${score} 分那版，扣分项：`, issues.join('；'))
+  }
+  return best
 }

@@ -88,5 +88,6 @@ export async function runAnalyze(
     signal: j.signal,
     replies: s.replies,
     trap: s.trap,
+    searchQuery: j.searchQuery,
   }
 }

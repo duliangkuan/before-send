@@ -73,7 +73,11 @@ export const EMPTY_PROFILE: Profile = {
 export interface ContactInput {
   nickname: string
   relation: ChoiceValue
-  goal: ChoiceValue
+  /**
+   * 卡片上不再保存「想要怎么样」——目的属于每一次对话，在分析页选。
+   * 这个字段只为兼容老数据与 demo 种子保留：有值就当「上次用的目的」。
+   */
+  goal?: ChoiceValue
 }
 
 export interface Contact extends ContactInput {

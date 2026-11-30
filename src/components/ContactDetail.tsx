@@ -1,6 +1,9 @@
-import { useState } from 'react'
-import { diffProfile, resolveProfile, type Contact, type Profile } from '../types'
+import { useCallback, useEffect, useState } from 'react'
+import { diffProfile, resolveProfile, type Contact, type ContactInput, type Profile } from '../types'
 import ProfileCard from './ProfileCard'
+import ContactForm from './ContactForm'
+import HistoryFeed from './HistoryFeed'
+import { db, type AnalysisRecord } from '../db'
 import AnalyzeSheet from './AnalyzeSheet'
 
 interface Props {
@@ -8,6 +11,7 @@ interface Props {
   globalProfile: Profile
   onBack: () => void
   onSaveOverride: (override: Partial<Profile> | undefined) => Promise<void>
+  onUpdate: (input: ContactInput) => Promise<void>
 }
 
 function Tag({ isCustom }: { isCustom: boolean }) {
@@ -37,16 +41,55 @@ export default function ContactDetail({
   globalProfile,
   onBack,
   onSaveOverride,
+  onUpdate,
 }: Props) {
   const [editing, setEditing] = useState(false)
+  const [editingCard, setEditingCard] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
+  const [history, setHistory] = useState<AnalysisRecord[]>([])
+
+  const loadHistory = useCallback(async () => {
+    const rows = await db.analyses.where('contactId').equals(contact.id).toArray()
+    rows.sort((a, b) => b.createdAt - a.createdAt)
+    setHistory(rows)
+  }, [contact.id])
+
+  // 每次从分析页退回来都重新拉一次，刚存的那条立刻出现。
+  useEffect(() => {
+    void loadHistory()
+  }, [loadHistory, analyzing])
+
+  async function handleDeleteRecord(id: number) {
+    await db.analyses.delete(id)
+    await loadHistory()
+  }
 
   const effective = resolveProfile(globalProfile, contact.profileOverride)
   const hasOverride = Boolean(contact.profileOverride)
 
   if (analyzing) {
     return (
-      <AnalyzeSheet contact={contact} profile={effective} onClose={() => setAnalyzing(false)} />
+      <AnalyzeSheet
+        contact={contact}
+        profile={effective}
+        onClose={() => setAnalyzing(false)}
+        onSaved={() => void loadHistory()}
+      />
+    )
+  }
+
+  if (editingCard) {
+    return (
+      <ContactForm
+        key="card-editor"
+        initial={{ nickname: contact.nickname, relation: contact.relation, goal: contact.goal }}
+        submitLabel="存下来"
+        onSubmit={async (input) => {
+          await onUpdate(input)
+          setEditingCard(false)
+        }}
+        onCancel={() => setEditingCard(false)}
+      />
     )
   }
 
@@ -78,14 +121,24 @@ export default function ContactDetail({
           <h2 className="text-lg font-medium" style={{ color: 'var(--ink)' }}>
             {contact.nickname}
           </h2>
-          <button
-            type="button"
-            onClick={onBack}
-            className="-my-2 rounded-lg py-2 pl-3 text-xs"
-            style={{ color: 'var(--sub)' }}
-          >
-            ← 返回
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setEditingCard(true)}
+              className="-my-2 rounded-lg py-2 pl-2 text-xs"
+              style={{ color: 'var(--sage)' }}
+            >
+              编辑
+            </button>
+            <button
+              type="button"
+              onClick={onBack}
+              className="-my-2 rounded-lg py-2 pl-2 text-xs"
+              style={{ color: 'var(--sub)' }}
+            >
+              ← 返回
+            </button>
+          </div>
         </div>
 
         <dl className="mt-5 space-y-3 text-sm">
@@ -98,16 +151,28 @@ export default function ContactDetail({
               <Tag isCustom={contact.relation.isCustom} />
             </dd>
           </div>
-          <div className="flex justify-between gap-4">
-            <dt className="shrink-0" style={{ color: 'var(--sub)' }}>
-              想要怎么样
-            </dt>
-            <dd className="text-right" style={{ color: 'var(--sage)' }}>
-              {contact.goal.value}
-              <Tag isCustom={contact.goal.isCustom} />
-            </dd>
-          </div>
         </dl>
+
+        <p className="mt-3 text-xs leading-relaxed" style={{ color: 'var(--sub)' }}>
+          每次分析时再选「这次想达成什么」，不用在这张卡上改。
+        </p>
+      </div>
+
+      <div
+        className="rounded-2xl border px-4 py-4"
+        style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
+      >
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-medium" style={{ color: 'var(--ink)' }}>
+            聊天记录
+          </h3>
+          <span className="text-xs" style={{ color: 'var(--sub)' }}>
+            {history.length > 0 ? `${history.length} 次` : ''}
+          </span>
+        </div>
+        <div className="mt-3">
+          <HistoryFeed nickname={contact.nickname} records={history} onDelete={handleDeleteRecord} />
+        </div>
       </div>
 
       <div

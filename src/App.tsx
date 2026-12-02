@@ -6,6 +6,7 @@ import ContactList from './components/ContactList'
 import ContactForm from './components/ContactForm'
 import ContactDetail from './components/ContactDetail'
 import ProfileCard from './components/ProfileCard'
+import Cover from './components/Cover'
 
 type View = { name: 'list' } | { name: 'new' } | { name: 'detail'; id: number } | { name: 'profile' }
 
@@ -31,6 +32,15 @@ export default function App() {
       })
       .finally(() => setLoading(false))
   }, [refresh])
+
+  // 封面：每个标签页只挡一次；录视频想再看，开新标签页即可。
+  const [showCover, setShowCover] = useState(() => {
+    try {
+      return sessionStorage.getItem('kanshan-cover-seen') !== '1'
+    } catch {
+      return true
+    }
+  })
 
   async function handleCreate(input: ContactInput) {
     const now = Date.now()
@@ -108,6 +118,20 @@ export default function App() {
   const opened =
     view.name === 'detail' ? contacts.find((c) => c.id === view.id) ?? null : null
 
+  if (showCover) {
+    return (
+      <Cover
+        onEnter={() => {
+          try {
+            sessionStorage.setItem('kanshan-cover-seen', '1')
+          } catch {
+            /* 隐私模式下存不了，忽略 */
+          }
+          setShowCover(false)
+        }}
+      />
+    )
+  }
   return (
     <div className="min-h-full flex flex-col">
       <header className="px-4 sm:px-6 pt-8 sm:pt-10 pb-2">

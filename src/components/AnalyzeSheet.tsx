@@ -234,6 +234,22 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
 
   const canRun = messages.length > 0 && !loading
 
+  // 两屏都要有：粘贴页和确认页。只放在粘贴页的话，贴完点「下一步」就看不到了。
+  const goalPicker = (
+    <div className="mt-3 rounded-xl border px-4 py-3" style={{ borderColor: 'var(--line)' }}>
+      <ChoiceField
+        label="这段对话你想达成什么"
+        groups={goalGroups}
+        value={goal}
+        onChange={setGoal}
+        customPlaceholder="比如：只想别吵起来"
+      />
+      <p className="mt-2 text-[11px] leading-relaxed" style={{ color: 'var(--sub)' }}>
+        只对这一次分析生效，不会改到「{contact.nickname}」那张卡上。
+      </p>
+    </div>
+  )
+
   return (
     <section className="w-full max-w-sm">
       <div className="flex items-center justify-between">
@@ -252,18 +268,8 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
 
       {!confirming && (
         <>
-          <div className="mt-4 rounded-xl border px-4 py-3" style={{ borderColor: 'var(--line)' }}>
-            <ChoiceField
-              label="这段对话你想达成什么"
-              groups={goalGroups}
-              value={goal}
-              onChange={setGoal}
-              customPlaceholder="比如：只想别吵起来"
-            />
-            <p className="mt-2 text-[11px] leading-relaxed" style={{ color: 'var(--sub)' }}>
-              只对这一次分析生效，不会改到「{contact.nickname}」那张卡上。
-            </p>
-          </div>
+          {goalPicker}
+
 
           <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--sub)' }}>
             贴聊天文字，或者直接 <span style={{ color: 'var(--sage)' }}>Ctrl+V 粘贴一张聊天截图</span>。
@@ -353,6 +359,8 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
 
       {confirming && (
         <>
+          {goalPicker}
+
           <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--sub)' }}>
             我猜了一个顺序，不对就点一下改。
           </p>

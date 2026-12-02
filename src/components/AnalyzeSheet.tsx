@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, requestAnalyze } from '../api/analyze'
 import type { AnalyzeResult } from '../shared/analyze'
 import {

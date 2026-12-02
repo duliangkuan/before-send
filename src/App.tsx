@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { db, PROFILE_ID } from './db'
 import { EMPTY_PROFILE, type Contact, type ContactInput, type Profile } from './types'
 import { DEMO_CONTACTS, DEMO_PROFILE } from './data/demoSeed'

@@ -38,7 +38,7 @@ export default function Cover({ onEnter }: { onEnter: () => void }) {
           src="/cover.png"
           alt=""
           onError={() => setHasImage(false)}
-          className="absolute inset-0 h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full object-contain sm:object-cover"
         />
       )}
 

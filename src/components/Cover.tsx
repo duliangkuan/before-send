@@ -34,12 +34,23 @@ export default function Cover({ onEnter }: { onEnter: () => void }) {
       }}
     >
       {hasImage && (
-        <img
-          src="/cover.png"
-          alt=""
-          onError={() => setHasImage(false)}
-          className="absolute inset-0 h-full w-full object-contain sm:object-cover"
-        />
+        <>
+          {/* 铺底层：同一张图放大 + 模糊，让竖屏的留白延续山影，避免出现「贴图感」 */}
+          <img
+            src="/cover.png"
+            alt=""
+            aria-hidden
+            className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl"
+            style={{ opacity: 0.55 }}
+          />
+          {/* 主图：竖屏完整显示，横屏铺满 */}
+          <img
+            src="/cover.png"
+            alt=""
+            onError={() => setHasImage(false)}
+            className="absolute inset-0 h-full w-full object-contain sm:object-cover"
+          />
+        </>
       )}
 
       {!hasImage && (

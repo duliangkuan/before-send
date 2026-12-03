@@ -38,22 +38,22 @@ function Bubble({ msg, avatar }: { msg: ChatMessage; avatar: string }) {
   return (
     <div className={`flex items-end gap-1.5 ${mine ? 'flex-row-reverse' : ''}`}>
       <span
-        className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-[10px]"
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px]"
         style={{
-          background: mine ? 'var(--sage)' : '#fff',
-          color: mine ? '#fffdf9' : 'var(--sub)',
-          border: mine ? 'none' : '1px solid var(--line)',
+          background: mine ? '#f2f1ec' : '#fff',
+          color: 'var(--sub)',
+          border: 'var(--stroke) solid var(--ink)',
         }}
       >
         {avatar}
       </span>
       <p
-        className="max-w-[78%] whitespace-pre-wrap break-words px-3 py-2 text-xs leading-relaxed"
-        style={
-          mine
-            ? { background: 'var(--sage)', color: '#fffdf9', borderRadius: '12px 12px 4px 12px' }
-            : { background: '#fff', color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: '12px 12px 12px 4px' }
-        }
+        className="sketch-box max-w-[78%] whitespace-pre-wrap break-words px-3 py-2 text-xs leading-relaxed"
+        style={{
+          background: mine ? '#f2f1ec' : '#fff',
+          color: 'var(--ink)',
+          borderRadius: '14px',
+        }}
       >
         {msg.text}
       </p>
@@ -93,15 +93,14 @@ export default function HistoryFeed({ nickname, records, onDelete }: Props) {
             const open = openId === r.id
             const preview = lastThemLine(r.messages)
             return (
-              <div key={r.id} className="rounded-2xl" style={{ background: open ? 'var(--card)' : 'transparent' }}>
+              <div key={r.id} className="sketch-box">
                 <button
                   type="button"
                   onClick={() => setOpenId(open ? null : (r.id ?? null))}
-                  className="w-full rounded-2xl px-2 py-2 text-left"
-                  style={{ background: open ? 'transparent' : 'var(--card)', border: '1px solid var(--line)' }}
+                  className="w-full px-3 py-2 text-left"
                 >
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs" style={{ color: 'var(--sage)' }}>
+                    <span className="text-xs" style={{ color: 'var(--accent)' }}>
                       {r.goal}
                     </span>
                     <span className="shrink-0 text-[11px]" style={{ color: 'var(--sub)' }}>
@@ -118,7 +117,7 @@ export default function HistoryFeed({ nickname, records, onDelete }: Props) {
 
                 {open && (
                   <div className="mt-2 space-y-2 px-2 pb-2">
-                    <div className="space-y-1.5 rounded-xl px-2 py-2" style={{ background: 'var(--bg)' }}>
+                    <div className="space-y-1.5 rounded-xl px-2 py-2" style={{ background: '#f8f7f2' }}>
                       <p className="text-center text-[11px]" style={{ color: 'var(--sub)' }}>
                         这次分析的聊天 · 目的「{r.goal}」
                       </p>
@@ -127,7 +126,7 @@ export default function HistoryFeed({ nickname, records, onDelete }: Props) {
                       ))}
                     </div>
 
-                    <div className="rounded-xl border px-3 py-2" style={{ borderColor: 'var(--line)' }}>
+                    <div className="rounded-xl border-[1.4px] px-3 py-2" style={{ borderColor: 'var(--ink)' }}>
                       <p className="text-xs" style={{ color: 'var(--sub)' }}>
                         {r.result.intent.verdict} · {r.result.signal.emotion}
                       </p>
@@ -143,10 +142,10 @@ export default function HistoryFeed({ nickname, records, onDelete }: Props) {
                     </div>
 
                     <div
-                      className="rounded-xl border px-3 py-2"
-                      style={{ background: '#fff5f2', borderColor: 'var(--accent)' }}
+                      className="rounded-xl border-[1.4px] px-3 py-2"
+                      style={{ background: '#fff', borderColor: 'var(--accent)' }}
                     >
-                      <p className="text-[11px] font-medium" style={{ color: 'var(--accent)' }}>
+                      <p className="text-[11px]" style={{ color: 'var(--accent)' }}>
                         千万别这么回
                       </p>
                       <p className="mt-1 text-xs" style={{ color: 'var(--ink)' }}>
@@ -157,8 +156,7 @@ export default function HistoryFeed({ nickname, records, onDelete }: Props) {
                     <button
                       type="button"
                       onClick={() => r.id != null && onDelete(r.id)}
-                      className="w-full rounded-lg py-2 text-[11px]"
-                      style={{ color: 'var(--sub)' }}
+                      className="sketch-btn w-full py-2 text-[11px]"
                     >
                       删掉这条记录
                     </button>

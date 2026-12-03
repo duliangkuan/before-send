@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import type { ReplyOption } from '../shared/analyze'
 
-const TONE_STYLE: Record<string, { accent: string; bg: string }> = {
-  稳妥: { accent: 'var(--sage)', bg: '#f3f6f3' },
-  主动: { accent: 'var(--accent)', bg: '#fff6f2' },
-  降温: { accent: 'var(--warm)', bg: '#fdf7ef' },
+/** 三档语气只用颜色区分在那一行小字上，卡片统一白底黑框，不再上暖色底。 */
+const TONE_COLOR: Record<string, string> = {
+  稳妥: 'var(--sage)',
+  主动: 'var(--accent)',
+  降温: 'var(--warm)',
 }
 
 interface Props {
@@ -14,10 +15,7 @@ interface Props {
 
 export default function ReplyCard({ option, index }: Props) {
   const [copied, setCopied] = useState(false)
-  const style = TONE_STYLE[option.tone] ?? {
-    accent: 'var(--ink)',
-    bg: 'var(--card)',
-  }
+  const toneColor = TONE_COLOR[option.tone] ?? 'var(--ink)'
 
   async function copy() {
     const text = option.content
@@ -51,19 +49,16 @@ export default function ReplyCard({ option, index }: Props) {
   }
 
   return (
-    <div
-      className="rounded-xl border px-4 py-3"
-      style={{ background: style.bg, borderColor: 'var(--line)' }}
-    >
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium" style={{ color: style.accent }}>
+    <div className="sketch-box px-4 py-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs" style={{ color: toneColor }}>
           {index + 1}. {option.tone}
         </span>
         <button
           type="button"
           onClick={copy}
-          className="-mr-1 rounded-lg px-3 py-2 text-xs"
-          style={{ color: copied ? 'var(--sage)' : 'var(--sub)' }}
+          className="sketch-btn px-3 py-1.5 text-xs"
+          style={copied ? { color: 'var(--sage)' } : undefined}
         >
           {copied ? '已复制' : '复制'}
         </button>
@@ -74,7 +69,7 @@ export default function ReplyCard({ option, index }: Props) {
       </p>
 
       <p
-        className="mt-2 border-t pt-2 text-xs leading-relaxed"
+        className="mt-2 border-t-[1.4px] pt-2 text-xs leading-relaxed"
         style={{ borderColor: 'var(--line)', color: 'var(--sub)' }}
       >
         发出去之后：{option.cost}

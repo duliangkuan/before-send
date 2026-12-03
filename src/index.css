@@ -1,14 +1,24 @@
 @import "tailwindcss";
 
+/*
+ * 手绘线框版配色：纸白底 + 墨黑描边。
+ * 主色（--accent）只留给「当前项高亮」和少量强调文字，不再大面积填充。
+ */
 :root {
-  --bg: #f6f2ea;
-  --card: #fffdf9;
-  --ink: #1e1c19;
-  --sub: #6c655c;
-  --line: #e5ded1;
+  --bg: #ffffff;
+  --card: #ffffff;
+  --ink: #1a1a1a;
+  --sub: #5c5952;
+  --line: #1a1a1a;
   --accent: #b8593a;
-  --sage: #5a7360;
-  --warm: #a8763b;
+  --sage: #4a6b52;
+  --warm: #8a5a1f;
+
+  /* 手绘线框专用 */
+  --paper-tint: #edece6; /* 淡灰底：当前项 / 选中项被圈出来 */
+  --sketch-radius: 14px;
+  /* 全站统一的描边粗细：改这一处，所有框和按钮的线一起变 */
+  --stroke: 1.4px;
 }
 
 html,
@@ -28,8 +38,8 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: "PingFang SC", "Microsoft YaHei", ui-sans-serif, system-ui, -apple-system,
-    "Segoe UI", sans-serif;
+  /* 手写感：只用系统里已有的楷体，不引外部字体、不写 @font-face */
+  font-family: "KaiTi", "STKaiti", "Kaiti SC", "楷体", ui-serif, serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
   /* 去掉手指点按时的蓝色高亮块 */
@@ -74,4 +84,152 @@ li {
 /* 安全区：iPhone 底部横条不要压住按钮 */
 .safe-bottom {
   padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+/* 底部 tab 栏自己也要躲开 iPhone 横条 */
+.tabbar-shell {
+  padding-bottom: calc(0.375rem + env(safe-area-inset-bottom));
+}
+
+/* 内容区底部给浮起的底部 tab 栏留位置，否则最后一张卡会被压住 */
+.content-shell {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+
+/* 桌面端没有底部 tab 栏，回到普通留白 */
+@media (min-width: 640px) {
+  .content-shell {
+    padding-bottom: 2.5rem;
+  }
+}
+
+/* ============================================================
+   手绘线框：框 + 按钮
+   ------------------------------------------------------------
+   抖动只画在 ::before 那圈描边上（filter: url(#sketch)），
+   元素里的文字不经过滤镜，保证可读。
+   对应的 <filter id="sketch"> 是 Shell 里的一个内联 SVG 节点：
+   CSS 里的 filter: url(#id) 必须引用文档里真实存在的 SVG，写不进 CSS 文本。
+   ============================================================ */
+
+.sketch-box,
+.sketch-border,
+.sketch-frame,
+.sketch-btn {
+  background: var(--card);
+}
+
+/* 卡片、输入容器这类静态框：给 ::before 提供定位上下文。
+   .sketch-border 是与交接文档对齐的别名，效果同 .sketch-box。 */
+.sketch-box,
+.sketch-border {
+  position: relative;
+  border-radius: var(--sketch-radius);
+}
+
+/* 自己是 fixed 定位的框（左栏、底部 tab 栏）：不能设 position，否则会顶掉 fixed */
+.sketch-frame {
+  border-radius: var(--sketch-radius);
+}
+
+/* 胶囊按钮：白底 + 墨黑描边（粗细跟 --stroke 走）+ 全圆角；hover / active 反转成黑底白字 */
+.sketch-btn {
+  position: relative;
+  border: 0;
+  border-radius: 999px;
+  color: var(--ink);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+/* 导航项 / 底部 tab：默认无底色；当前项淡灰底 + 描边，像被圈出来 */
+.nav-item,
+.tab-item {
+  position: relative;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--sub);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.nav-item.is-active,
+.tab-item.is-active {
+  background: var(--paper-tint);
+  color: var(--accent);
+}
+
+.sketch-pill {
+  position: relative;
+  border: 0;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--sub);
+}
+
+.sketch-pill.is-on {
+  background: var(--paper-tint);
+  color: var(--accent);
+}
+
+.sketch-box::before,
+.sketch-border::before,
+.sketch-frame::before,
+.sketch-btn::before,
+.sketch-pill::before,
+.nav-item.is-active::before,
+.tab-item.is-active::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: var(--stroke) solid var(--ink);
+  border-radius: inherit;
+  filter: url(#sketch);
+  pointer-events: none;
+}
+
+.sketch-btn:hover,
+.sketch-btn:active {
+  background: var(--ink);
+  color: var(--card);
+}
+
+/* 主按钮：保留主色描边，但不做实心填充 */
+.sketch-btn-primary {
+  color: var(--accent);
+}
+
+.sketch-btn-primary::before {
+  border-color: var(--accent);
+}
+
+.sketch-btn-primary:hover,
+.sketch-btn-primary:active {
+  background: var(--ink);
+  color: var(--card);
+}
+
+.sketch-btn-primary:hover::before,
+.sketch-btn-primary:active::before {
+  border-color: var(--ink);
+}
+
+.nav-item:not(.is-active):hover,
+.tab-item:not(.is-active):hover {
+  background: #f4f3ee;
+}
+
+/*
+ * 输入框：墨黑描边，粗细跟 --stroke 走。这里不挂抖动滤镜 ——
+ * 滤镜会连输入的文字一起推歪，宁可描边直一点。
+ */
+.sketch-input {
+  border: var(--stroke) solid var(--ink);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  outline: none;
+}
+
+.sketch-input:focus {
+  border-color: var(--accent);
 }

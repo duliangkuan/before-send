@@ -112,30 +112,21 @@ export default function ContactDetail({
   }
 
   return (
-    <section className="w-full max-w-sm space-y-3">
-      <div
-        className="rounded-2xl border px-6 py-6"
-        style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
-      >
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-medium" style={{ color: 'var(--ink)' }}>
+    <section className="mx-auto w-full max-w-sm space-y-3">
+      <div className="sketch-box px-6 py-6">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg" style={{ color: 'var(--ink)' }}>
             {contact.nickname}
           </h2>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setEditingCard(true)}
-              className="-my-2 rounded-lg py-2 pl-2 text-xs"
-              style={{ color: 'var(--sage)' }}
+              className="sketch-btn px-3 py-1.5 text-xs"
             >
               编辑
             </button>
-            <button
-              type="button"
-              onClick={onBack}
-              className="-my-2 rounded-lg py-2 pl-2 text-xs"
-              style={{ color: 'var(--sub)' }}
-            >
+            <button type="button" onClick={onBack} className="sketch-btn px-3 py-1.5 text-xs">
               ← 返回
             </button>
           </div>
@@ -158,12 +149,9 @@ export default function ContactDetail({
         </p>
       </div>
 
-      <div
-        className="rounded-2xl border px-4 py-4"
-        style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
-      >
+      <div className="sketch-box px-4 py-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-medium" style={{ color: 'var(--ink)' }}>
+          <h3 className="text-sm" style={{ color: 'var(--ink)' }}>
             聊天记录
           </h3>
           <span className="text-xs" style={{ color: 'var(--sub)' }}>
@@ -175,15 +163,12 @@ export default function ContactDetail({
         </div>
       </div>
 
-      <div
-        className="rounded-2xl border px-6 py-6"
-        style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
-      >
+      <div className="sketch-box px-6 py-6">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-medium" style={{ color: 'var(--ink)' }}>
+          <h3 className="text-sm" style={{ color: 'var(--ink)' }}>
             这段关系里的我
           </h3>
-          <span className="text-xs" style={{ color: hasOverride ? 'var(--warm)' : 'var(--sub)' }}>
+          <span className="text-xs" style={{ color: hasOverride ? 'var(--accent)' : 'var(--sub)' }}>
             {hasOverride ? '单独设过' : '用全局'}
           </span>
         </div>
@@ -200,8 +185,7 @@ export default function ContactDetail({
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="flex-1 rounded-xl border px-4 py-2.5 text-xs"
-            style={{ borderColor: 'var(--line)', color: 'var(--ink)', background: 'transparent' }}
+            className="sketch-btn flex-1 px-4 py-2.5 text-xs"
           >
             这段单独改
           </button>
@@ -209,8 +193,7 @@ export default function ContactDetail({
             <button
               type="button"
               onClick={() => onSaveOverride(undefined)}
-              className="flex-1 rounded-xl border px-4 py-2.5 text-xs"
-              style={{ borderColor: 'var(--line)', color: 'var(--sub)', background: 'transparent' }}
+              className="sketch-btn flex-1 px-4 py-2.5 text-xs"
             >
               恢复用全局
             </button>
@@ -220,8 +203,7 @@ export default function ContactDetail({
       <button
         type="button"
         onClick={() => setAnalyzing(true)}
-        className="w-full rounded-xl px-4 py-3.5 text-sm font-medium"
-        style={{ background: 'var(--accent)', color: '#fffdf9' }}
+        className="sketch-btn sketch-btn-primary w-full px-4 py-3.5 text-sm"
       >
         粘贴一段聊天，看看该怎么回
       </button>

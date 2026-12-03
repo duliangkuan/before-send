@@ -100,7 +100,9 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
   const [confirming, setConfirming] = useState(demoMessages.length > 0)
   const [loading, setLoading] = useState(false)
   const [seconds, setSeconds] = useState(0)
+  // 预置结果不预先显示：仍然要用户点「看看该怎么回」，只是那一刻不请求接口。
   const [result, setResult] = useState<AnalyzeResult | null>(null)
+  const [demoActive, setDemoActive] = useState(Boolean(contact.demoResult))
   const [error, setError] = useState<string | null>(null)
   const timer = useRef<number | null>(null)
   const resultRef = useRef<HTMLDivElement | null>(null)
@@ -187,6 +189,11 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
   }, [confirming, ocrRunning, handleImage])
 
   async function run() {
+    // 演示卡片：直接展示预置结果，不花模型调用。
+    if (demoActive && contact.demoResult) {
+      setResult(contact.demoResult)
+      return
+    }
     setLoading(true)
     setError(null)
     setResult(null)
@@ -278,7 +285,7 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
 
           <textarea
             value={chat}
-            onChange={(e) => setChat(e.target.value)}
+            onChange={(e) => { setChat(e.target.value); setDemoActive(false) }}
             rows={5}
             placeholder={'在开会，晚点说\n李总，方案我改完了'}
             autoComplete="off"
@@ -366,7 +373,7 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
           </p>
 
           <div className="mt-3">
-            <ChatMessages messages={messages} onChange={setMessages} />
+            <ChatMessages messages={messages} onChange={(m) => { setMessages(m); setDemoActive(false) }} />
           </div>
 
           <div className="mt-3 flex gap-2">

@@ -17,6 +17,8 @@ export type NewContact = ContactInput & {
   updatedAt: number
   profileOverride?: Partial<Profile>
   demoChat?: string
+  /** 演示模式预置的分析结果。 */
+  demoResult?: import('../shared/analyze').AnalyzeResult
 }
 
 /**

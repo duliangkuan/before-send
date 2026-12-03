@@ -1,65 +1,22 @@
-import type { Contact, Profile } from '../types'
+import type { Contact } from '../types'
 
 interface Props {
   contacts: Contact[]
   loading: boolean
-  profile: Profile
   onNew: () => void
   onOpen: (id: number) => void
-  onEditProfile: () => void
-  onSeedDemo: () => void
 }
 
-export default function ContactList({
-  contacts,
-  loading,
-  profile,
-  onNew,
-  onOpen,
-  onEditProfile,
-  onSeedDemo,
-}: Props) {
-  const profileHint =
-    [profile.gender, profile.personality, profile.mbti].filter(Boolean).join(' · ') ||
-    '还没填'
-
-  const profileEntry = (
-    <button
-      type="button"
-      onClick={onEditProfile}
-      className="mb-3 flex w-full items-center justify-between rounded-2xl border px-5 py-4 text-left"
-      style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
-    >
-      <span>
-        <span className="text-sm font-medium" style={{ color: 'var(--ink)' }}>
-          我的画像
-        </span>
-        <span className="ml-2 text-xs" style={{ color: 'var(--sub)' }}>
-          {profileHint}
-        </span>
-      </span>
-      <span className="text-xs" style={{ color: 'var(--sub)' }}>
-         ›
-      </span>
-    </button>
-  )
-
-  const demoButton = (
-    <button
-      type="button"
-      onClick={onSeedDemo}
-      className="mt-3 w-full rounded-xl border px-4 py-2.5 text-xs"
-      style={{ borderColor: 'var(--line)', color: 'var(--sub)', background: 'transparent' }}
-    >
-      演示模式 · 一键灌入四段示例关系
-    </button>
-  )
-
+/**
+ * 关系列表。聊天模式与演示模式共用同一份。
+ * 画像入口和演示入口都在导航里，所以这里只做列表 + 新建。
+ */
+export default function ContactList({ contacts, loading, onNew, onOpen }: Props) {
   if (loading) {
     return (
       <section
-        className="w-full max-w-sm rounded-2xl border px-6 py-10 text-center text-sm"
-        style={{ background: 'var(--card)', borderColor: 'var(--line)', color: 'var(--sub)' }}
+        className="sketch-box w-full px-6 py-10 text-center text-sm"
+        style={{ color: 'var(--sub)' }}
       >
         正在读取本机数据…
       </section>
@@ -68,13 +25,9 @@ export default function ContactList({
 
   if (contacts.length === 0) {
     return (
-      <section className="w-full max-w-sm">
-        {profileEntry}
-        <div
-          className="rounded-2xl border px-6 py-10 text-center"
-          style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
-        >
-          <p className="text-base font-medium" style={{ color: 'var(--ink)' }}>
+      <section className="w-full">
+        <div className="sketch-box px-6 py-12 text-center">
+          <p className="text-lg" style={{ color: 'var(--ink)' }}>
             还没有关系
           </p>
           <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--sub)' }}>
@@ -83,32 +36,27 @@ export default function ContactList({
           <button
             type="button"
             onClick={onNew}
-            className="mt-7 w-full rounded-xl px-4 py-3 text-sm font-medium"
-            style={{ background: 'var(--accent)', color: '#fffdf9' }}
+            className="sketch-btn sketch-btn-primary mt-7 w-full px-4 py-3 text-sm"
           >
             新建一段关系
           </button>
         </div>
-        {demoButton}
       </section>
     )
   }
 
   return (
-    <section className="w-full max-w-sm">
-      {profileEntry}
-
+    <section className="w-full">
       <ul className="space-y-3">
         {contacts.map((c) => (
           <li key={c.id}>
             <button
               type="button"
               onClick={() => onOpen(c.id)}
-              className="w-full rounded-2xl border px-5 py-4 text-left"
-              style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
+              className="sketch-box w-full px-5 py-4 text-left"
             >
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-base font-medium" style={{ color: 'var(--ink)' }}>
+                <span className="text-base" style={{ color: 'var(--ink)' }}>
                   {c.nickname}
                 </span>
                 <span className="shrink-0 text-xs" style={{ color: 'var(--sub)' }}>
@@ -116,7 +64,7 @@ export default function ContactList({
                 </span>
               </div>
               {c.profileOverride && (
-                <p className="mt-1 text-xs" style={{ color: 'var(--warm)' }}>
+                <p className="mt-1 text-xs" style={{ color: 'var(--accent)' }}>
                   · 画像单独设过
                 </p>
               )}
@@ -128,13 +76,10 @@ export default function ContactList({
       <button
         type="button"
         onClick={onNew}
-        className="mt-4 w-full rounded-xl px-4 py-3 text-sm font-medium"
-        style={{ background: 'var(--accent)', color: '#fffdf9' }}
+        className="sketch-btn sketch-btn-primary mt-4 w-full px-4 py-3 text-sm"
       >
         新建一段关系
       </button>
-
-      {demoButton}
     </section>
   )
 }

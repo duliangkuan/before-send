@@ -42,12 +42,6 @@ export default function ChoiceField({
     onChange({ value: text.slice(0, CUSTOM_MAX_LENGTH), isCustom: true })
   }
 
-  const fieldStyle = {
-    background: '#fff',
-    borderColor: 'var(--line)',
-    color: 'var(--ink)',
-  } as const
-
   return (
     <div>
       <label className="block text-xs" style={{ color: 'var(--sub)' }}>
@@ -57,8 +51,7 @@ export default function ChoiceField({
       <select
         value={isOther ? OTHER : value.value}
         onChange={(e) => handleSelect(e.target.value)}
-        className="mt-2 w-full rounded-xl border px-4 py-3 outline-none"
-        style={fieldStyle}
+        className="sketch-input mt-2 w-full px-4 py-3"
       >
         {groups.map((g) => (
           <optgroup key={g.group} label={g.group}>
@@ -80,8 +73,7 @@ export default function ChoiceField({
             placeholder={customPlaceholder}
             maxLength={CUSTOM_MAX_LENGTH}
             autoComplete="off"
-            className="mt-2 w-full rounded-xl border px-4 py-3 outline-none"
-            style={fieldStyle}
+            className="sketch-input mt-2 w-full px-4 py-3"
           />
           <p className="mt-1 text-xs" style={{ color: 'var(--sub)' }}>
             最多 {CUSTOM_MAX_LENGTH} 个字。写你自己的说法，它会原样交给 AI 去理解。

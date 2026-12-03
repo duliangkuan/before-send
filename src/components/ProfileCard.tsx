@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   CUSTOM_MAX_LENGTH,
   GENDER_OPTIONS,
@@ -18,11 +18,6 @@ interface Props {
   onCancel: () => void
 }
 
-const boxStyle = {
-  background: '#fff',
-  borderColor: 'var(--line)',
-} as const
-
 function Toggle({
   active,
   label,
@@ -35,15 +30,8 @@ function Toggle({
   onRemove?: () => void
 }) {
   return (
-    <span
-      className="inline-flex items-center rounded-full border"
-      style={{
-        borderColor: active ? 'var(--accent)' : 'var(--line)',
-        background: active ? '#fff1ec' : '#fff',
-        color: active ? 'var(--accent)' : 'var(--sub)',
-      }}
-    >
-      <button type="button" onClick={onClick} className="rounded-full px-3 py-1.5 text-xs">
+    <span className={`sketch-pill inline-flex items-center ${active ? 'is-on' : ''}`}>
+      <button type="button" onClick={onClick} className="px-3 py-1.5 text-xs">
         {label}
       </button>
       {onRemove && (
@@ -109,7 +97,7 @@ function MultiChips({
       ))}
 
       {adding ? (
-        <span className="inline-flex items-center gap-1">
+        <span className="inline-flex items-center gap-1.5">
           <input
             value={text}
             onChange={(e) => setText(e.target.value.slice(0, CUSTOM_MAX_LENGTH))}
@@ -125,15 +113,9 @@ function MultiChips({
             }}
             placeholder="输入后回车"
             autoFocus
-            className="w-24 rounded-full border px-3 py-1.5 text-xs outline-none"
-            style={{ borderColor: 'var(--accent)', color: 'var(--ink)' }}
+            className="sketch-input w-24 px-3 py-1.5 text-xs"
           />
-          <button
-            type="button"
-            onClick={commit}
-            className="rounded-full px-2 py-1.5 text-xs"
-            style={{ color: 'var(--accent)' }}
-          >
+          <button type="button" onClick={commit} className="sketch-btn px-3 py-1.5 text-xs">
             加
           </button>
         </span>
@@ -141,12 +123,29 @@ function MultiChips({
         <button
           type="button"
           onClick={() => setAdding(true)}
-          className="rounded-full border border-dashed px-3 py-1.5 text-xs"
-          style={{ borderColor: 'var(--line)', color: 'var(--sub)' }}
+          className="sketch-pill px-3 py-1.5 text-xs"
         >
           ＋ 自定义
         </button>
       )}
+    </div>
+  )
+}
+
+/**
+ * 一行字段：左边字段名，右边选项 / 输入框。
+ * 不再给每个字段套白框 —— 整页平铺，靠这条网格对齐。
+ */
+function FieldRow({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[92px_1fr] items-start gap-2 sm:grid-cols-[128px_1fr] sm:gap-4">
+      <span
+        className="pt-1.5 text-xs leading-relaxed sm:text-sm"
+        style={{ color: 'var(--sub)' }}
+      >
+        {label}
+      </span>
+      <div className="min-w-0">{children}</div>
     </div>
   )
 }
@@ -166,25 +165,39 @@ export default function ProfileCard({
   }
 
   return (
-    <section
-      className="w-full max-w-sm rounded-2xl border px-5 py-6"
-      style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
-    >
-      <h2 className="text-base font-medium" style={{ color: 'var(--ink)' }}>
-        {title}
-      </h2>
+    <section className="w-full">
+      {/* 标题行：左对齐标题，同一行最右边是保存 */}
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className="text-xl sm:text-2xl" style={{ color: 'var(--ink)' }}>
+          {title}
+        </h1>
+        <div className="flex shrink-0 items-baseline gap-3">
+          <button type="button" onClick={onCancel} className="text-xs" style={{ color: 'var(--sub)' }}>
+            取消
+          </button>
+          <button
+            type="button"
+            onClick={() => onSave(draft)}
+            className="text-sm"
+            style={{ color: 'var(--accent)' }}
+          >
+            ✓ {saveLabel}
+          </button>
+        </div>
+      </div>
+
       {subtitle && (
-        <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--sub)' }}>
+        <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--sub)' }}>
           {subtitle}
         </p>
       )}
 
-      <div className="mt-4 space-y-3">
-        <div className="rounded-xl border px-4 py-3" style={boxStyle}>
-          <p className="text-xs" style={{ color: 'var(--sub)' }}>
-            性别
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
+      {/* 细的分隔线，占满内容区宽度 */}
+      <div className="mt-3" style={{ borderTop: '1px solid var(--line)' }} />
+
+      <div className="mt-5 space-y-4 sm:space-y-5">
+        <FieldRow label="性别">
+          <div className="flex flex-wrap gap-2">
             {GENDER_OPTIONS.map((g) => (
               <Toggle
                 key={g}
@@ -194,13 +207,10 @@ export default function ProfileCard({
               />
             ))}
           </div>
-        </div>
+        </FieldRow>
 
-        <div className="rounded-xl border px-4 py-3" style={boxStyle}>
-          <p className="text-xs" style={{ color: 'var(--sub)' }}>
-            性格
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
+        <FieldRow label="性格">
+          <div className="flex flex-wrap gap-2">
             {PERSONALITY_OPTIONS.map((p) => (
               <Toggle
                 key={p}
@@ -210,12 +220,15 @@ export default function ProfileCard({
               />
             ))}
           </div>
-        </div>
+        </FieldRow>
 
-        <div className="rounded-xl border px-4 py-3" style={boxStyle}>
-          <p className="text-xs" style={{ color: 'var(--sub)' }}>
-            MBTI <span style={{ color: 'var(--warm)' }}>选填</span>
-          </p>
+        <FieldRow
+          label={
+            <>
+              MBTI <span style={{ color: 'var(--warm)' }}>（选填）</span>
+            </>
+          }
+        >
           <input
             value={draft.mbti}
             onChange={(e) => {
@@ -227,64 +240,31 @@ export default function ProfileCard({
             autoComplete="off"
             autoCapitalize="characters"
             maxLength={4}
-            className="mt-2 w-full rounded-lg border px-3 py-2 outline-none"
-            style={{
-              borderColor: isValidMbti(draft.mbti) ? 'var(--line)' : 'var(--accent)',
-              color: 'var(--ink)',
-              background: '#fff',
-            }}
+            className="sketch-input w-36 px-3 py-2"
+            style={isValidMbti(draft.mbti) ? undefined : { borderColor: 'var(--accent)' }}
           />
           {!isValidMbti(draft.mbti) && (
-            <p className="mt-1.5 text-[11px]" style={{ color: 'var(--accent)' }}>
+            <p className="mt-1.5 text-[11px] leading-relaxed" style={{ color: 'var(--accent)' }}>
               这不是有效的 MBTI。四个位置只能是 I/E · N/S · T/F · J/P。
             </p>
           )}
-        </div>
+        </FieldRow>
 
-        <div className="rounded-xl border px-4 py-3" style={boxStyle}>
-          <p className="text-xs" style={{ color: 'var(--sub)' }}>
-            说话习惯（可多选）
-          </p>
-          <div className="mt-2">
-            <MultiChips
-              options={HABIT_OPTIONS}
-              selected={draft.habits}
-              onChange={(next) => set('habits', next)}
-            />
-          </div>
-        </div>
+        <FieldRow label="说话习惯（可多选）">
+          <MultiChips
+            options={HABIT_OPTIONS}
+            selected={draft.habits}
+            onChange={(next) => set('habits', next)}
+          />
+        </FieldRow>
 
-        <div className="rounded-xl border px-4 py-3" style={boxStyle}>
-          <p className="text-xs" style={{ color: 'var(--sub)' }}>
-            雷区（可多选）
-          </p>
-          <div className="mt-2">
-            <MultiChips
-              options={MINEFIELD_OPTIONS}
-              selected={draft.minefields}
-              onChange={(next) => set('minefields', next)}
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-5 flex gap-3">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="flex-1 rounded-xl border px-4 py-3 text-sm"
-          style={{ borderColor: 'var(--line)', color: 'var(--sub)', background: 'transparent' }}
-        >
-          取消
-        </button>
-        <button
-          type="button"
-          onClick={() => onSave(draft)}
-          className="flex-1 rounded-xl px-4 py-3 text-sm font-medium"
-          style={{ background: 'var(--accent)', color: '#fffdf9' }}
-        >
-          {saveLabel}
-        </button>
+        <FieldRow label="雷区（可多选）">
+          <MultiChips
+            options={MINEFIELD_OPTIONS}
+            selected={draft.minefields}
+            onChange={(next) => set('minefields', next)}
+          />
+        </FieldRow>
       </div>
     </section>
   )

@@ -37,19 +37,9 @@ export default function ContactForm({ initial, submitLabel, onSubmit, onCancel }
     })
   }
 
-  const fieldStyle = {
-    background: '#fff',
-    borderColor: 'var(--line)',
-    color: 'var(--ink)',
-  } as const
-
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="w-full max-w-sm rounded-2xl border px-6 py-6"
-      style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
-    >
-      <h2 className="text-base font-medium" style={{ color: 'var(--ink)' }}>
+    <form onSubmit={handleSubmit} className="sketch-box mx-auto w-full max-w-sm px-6 py-6">
+      <h2 className="text-lg" style={{ color: 'var(--ink)' }}>
         {initial ? '改这段关系' : '新建一段关系'}
       </h2>
 
@@ -61,8 +51,7 @@ export default function ContactForm({ initial, submitLabel, onSubmit, onCancel }
         onChange={(e) => setNickname(e.target.value)}
         placeholder="比如：老板、妈、A"
         autoComplete="off"
-        className="mt-1.5 w-full rounded-xl border px-4 py-3 text-sm outline-none"
-        style={fieldStyle}
+        className="sketch-input mt-1.5 w-full px-4 py-3 text-sm"
       />
 
       <div className="mt-4">
@@ -76,19 +65,13 @@ export default function ContactForm({ initial, submitLabel, onSubmit, onCancel }
       </div>
 
       <div className="mt-6 flex gap-3">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="flex-1 rounded-xl border px-4 py-3 text-sm"
-          style={{ borderColor: 'var(--line)', color: 'var(--sub)', background: 'transparent' }}
-        >
+        <button type="button" onClick={onCancel} className="sketch-btn flex-1 px-4 py-3 text-sm">
           取消
         </button>
         <button
           type="submit"
           disabled={!canSave}
-          className="flex-1 rounded-xl px-4 py-3 text-sm font-medium disabled:opacity-40"
-          style={{ background: 'var(--accent)', color: '#fffdf9' }}
+          className="sketch-btn sketch-btn-primary flex-1 px-4 py-3 text-sm disabled:opacity-40"
         >
           {submitLabel ?? (initial ? '存下来' : '建好')}
         </button>

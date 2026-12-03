@@ -88,6 +88,8 @@ export interface Contact extends ContactInput {
   profileOverride?: Partial<Profile>
   /** 演示模式预填的聊天记录。真实使用时不写这个字段。 */
   demoChat?: string
+  /** 演示模式预置的分析结果：有它就直接展示，不调模型。 */
+  demoResult?: import('./shared/analyze').AnalyzeResult
 }
 
 /**

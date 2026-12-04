@@ -424,9 +424,30 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
             <p className="mt-1 text-sm font-medium" style={{ color: 'var(--ink)' }}>
               {result.intent.verdict}
             </p>
-            <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--sub)' }}>
-              {result.intent.note}
-            </p>
+            {(() => {
+              // 「信息不够，我猜的」这类要让人一眼看到：这是推断，不是原文结论。
+              const guessy = /信息不够|我猜的|只能猜|不确定/.test(result.intent.note)
+              return (
+                <p
+                  className="mt-1 text-xs leading-relaxed"
+                  style={
+                    guessy
+                      ? {
+                          color: 'var(--accent)',
+                          background: '#fff5f2',
+                          border: '1px solid var(--accent)',
+                          borderRadius: 8,
+                          padding: '6px 8px',
+                          fontWeight: 500,
+                        }
+                      : { color: 'var(--sub)' }
+                  }
+                >
+                  {guessy ? '⚠ ' : ''}
+                  {result.intent.note}
+                </p>
+              )
+            })()}
           </div>
 
           <div

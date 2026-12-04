@@ -1,7 +1,14 @@
 import type { ReactNode } from 'react'
 
 /** 导航能到的一级页面。详情与新建是二级页，不在导航里。 */
-export type ShellView = 'profile' | 'chat' | 'demo' | 'weekly' | 'liukanshan' | 'settings'
+export type ShellView =
+  | 'profile'
+  | 'chat'
+  | 'demo'
+  | 'history'
+  | 'weekly'
+  | 'liukanshan'
+  | 'settings'
 
 interface NavItem {
   key: ShellView
@@ -13,14 +20,18 @@ const MAIN_ITEMS: NavItem[] = [
   { key: 'profile', label: '我的画像' },
   { key: 'chat', label: '聊天模式' },
   { key: 'demo', label: '演示模式' },
+  { key: 'history', label: '历史记录' },
   { key: 'weekly', label: '每周总结' },
   { key: 'liukanshan', label: '刘看山' },
 ]
 
 const SETTINGS_ITEM: NavItem = { key: 'settings', label: '设置' }
 
-/** 手机底部 tab 只放这 5 项；设置走品牌栏右侧的齿轮。 */
-const MOBILE_ITEMS: NavItem[] = MAIN_ITEMS
+/**
+ * 手机底部 tab 只放 5 项，不加历史记录这一格：
+ * 手机上从关系详情页右上角进历史。
+ */
+const MOBILE_ITEMS: NavItem[] = MAIN_ITEMS.filter((item) => item.key !== 'history')
 
 /**
  * 品牌区字体：优先行楷（华文行楷），本机没有就退回楷体。
@@ -95,6 +106,13 @@ function Icon({ name, size = 18 }: { name: ShellView; size?: number }) {
           <rect x="3.2" y="4.6" width="17.6" height="11.6" rx="2" />
           <path d="M10.3 8.6l4.4 2.3-4.4 2.3z" />
           <path d="M8.6 19.2h6.8" />
+        </svg>
+      )
+    case 'history':
+      return (
+        <svg {...p}>
+          <circle cx="12" cy="12" r="8.4" />
+          <path d="M12 7.6v4.6l3.1 1.9" />
         </svg>
       )
     case 'weekly':

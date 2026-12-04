@@ -16,6 +16,9 @@ const relationGroups = RELATION_GROUPS.map((g) => ({
   options: g.roles.map((r) => ({ value: r })),
 }))
 
+/** 对方的性别：三个预置，再点一次就取消，所以可以不填。 */
+const GENDER_CHOICES = ['男', '女', '未知'] as const
+
 /**
  * 卡片只问两件事：叫TA什么、TA是谁。
  * 「这段关系你想怎么样」不在这里——那是每一次对话的目的，放在分析页选。
@@ -23,6 +26,7 @@ const relationGroups = RELATION_GROUPS.map((g) => ({
 export default function ContactForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
   const [nickname, setNickname] = useState(initial?.nickname ?? '')
   const [relation, setRelation] = useState<ChoiceValue>(initial?.relation ?? makePreset('朋友'))
+  const [theirGender, setTheirGender] = useState<ChoiceValue | undefined>(initial?.theirGender)
 
   const canSave = nickname.trim().length > 0 && relation.value.trim().length > 0
 
@@ -32,6 +36,7 @@ export default function ContactForm({ initial, submitLabel, onSubmit, onCancel }
     onSubmit({
       nickname: nickname.trim(),
       relation: { value: relation.value.trim(), isCustom: relation.isCustom },
+      theirGender,
       // 老数据里的目的原样带回去，别因为这里不展示就丢了。
       goal: initial?.goal,
     })
@@ -62,6 +67,28 @@ export default function ContactForm({ initial, submitLabel, onSubmit, onCancel }
           onChange={setRelation}
           customPlaceholder="比如：前同事、房东"
         />
+      </div>
+
+      <div className="mt-4">
+        <span className="block text-xs" style={{ color: 'var(--sub)' }}>
+          TA 的性别
+        </span>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {GENDER_CHOICES.map((g) => {
+            const on = theirGender?.value === g
+            return (
+              <button
+                key={g}
+                type="button"
+                // 再点一次取消，这样「不填」就是常态而不是额外一项
+                onClick={() => setTheirGender(on ? undefined : makePreset(g))}
+                className={`sketch-pill px-3 py-1.5 text-xs ${on ? 'is-on' : ''}`}
+              >
+                {g}
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       <div className="mt-6 flex gap-3">

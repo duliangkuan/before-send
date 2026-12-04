@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { diffProfile, resolveProfile, type Contact, type ContactInput, type Profile } from '../types'
 import ProfileCard from './ProfileCard'
 import ContactForm from './ContactForm'
-import HistoryFeed from './HistoryFeed'
-import { db, type AnalysisRecord } from '../db'
 import AnalyzeSheet from './AnalyzeSheet'
 
 interface Props {
   contact: Contact
   globalProfile: Profile
   onBack: () => void
+  /** 右上角那个「聊天记录」：整页的历史记录，从这一段关系筛起。 */
+  onOpenHistory: () => void
   onSaveOverride: (override: Partial<Profile> | undefined) => Promise<void>
   onUpdate: (input: ContactInput) => Promise<void>
 }
@@ -40,29 +40,13 @@ export default function ContactDetail({
   contact,
   globalProfile,
   onBack,
+  onOpenHistory,
   onSaveOverride,
   onUpdate,
 }: Props) {
   const [editing, setEditing] = useState(false)
   const [editingCard, setEditingCard] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
-  const [history, setHistory] = useState<AnalysisRecord[]>([])
-
-  const loadHistory = useCallback(async () => {
-    const rows = await db.analyses.where('contactId').equals(contact.id).toArray()
-    rows.sort((a, b) => b.createdAt - a.createdAt)
-    setHistory(rows)
-  }, [contact.id])
-
-  // 每次从分析页退回来都重新拉一次，刚存的那条立刻出现。
-  useEffect(() => {
-    void loadHistory()
-  }, [loadHistory, analyzing])
-
-  async function handleDeleteRecord(id: number) {
-    await db.analyses.delete(id)
-    await loadHistory()
-  }
 
   const effective = resolveProfile(globalProfile, contact.profileOverride)
   const hasOverride = Boolean(contact.profileOverride)
@@ -73,7 +57,6 @@ export default function ContactDetail({
         contact={contact}
         profile={effective}
         onClose={() => setAnalyzing(false)}
-        onSaved={() => void loadHistory()}
       />
     )
   }
@@ -82,7 +65,12 @@ export default function ContactDetail({
     return (
       <ContactForm
         key="card-editor"
-        initial={{ nickname: contact.nickname, relation: contact.relation, goal: contact.goal }}
+        initial={{
+          nickname: contact.nickname,
+          relation: contact.relation,
+          theirGender: contact.theirGender,
+          goal: contact.goal,
+        }}
         submitLabel="存下来"
         onSubmit={async (input) => {
           await onUpdate(input)
@@ -114,11 +102,18 @@ export default function ContactDetail({
   return (
     <section className="mx-auto w-full max-w-sm space-y-3">
       <div className="sketch-box px-6 py-6">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg" style={{ color: 'var(--ink)' }}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="min-w-0 truncate text-lg" style={{ color: 'var(--ink)' }}>
             {contact.nickname}
           </h2>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onOpenHistory}
+              className="sketch-btn px-3 py-1.5 text-xs"
+            >
+              聊天记录
+            </button>
             <button
               type="button"
               onClick={() => setEditingCard(true)}
@@ -142,25 +137,16 @@ export default function ContactDetail({
               <Tag isCustom={contact.relation.isCustom} />
             </dd>
           </div>
+
+          <div className="flex justify-between gap-4">
+            <dt className="shrink-0" style={{ color: 'var(--sub)' }}>
+              TA 的性别
+            </dt>
+            <dd className="text-right" style={{ color: 'var(--ink)' }}>
+              {contact.theirGender?.value || '—'}
+            </dd>
+          </div>
         </dl>
-
-        <p className="mt-3 text-xs leading-relaxed" style={{ color: 'var(--sub)' }}>
-          每次分析时再选「这次想达成什么」，不用在这张卡上改。
-        </p>
-      </div>
-
-      <div className="sketch-box px-4 py-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm" style={{ color: 'var(--ink)' }}>
-            聊天记录
-          </h3>
-          <span className="text-xs" style={{ color: 'var(--sub)' }}>
-            {history.length > 0 ? `${history.length} 次` : ''}
-          </span>
-        </div>
-        <div className="mt-3">
-          <HistoryFeed nickname={contact.nickname} records={history} onDelete={handleDeleteRecord} />
-        </div>
       </div>
 
       <div className="sketch-box px-6 py-6">

@@ -7,9 +7,9 @@
 :root {
   --bg: #ffffff;
   --card: #ffffff;
-  --ink: #1a1a1a;
-  --sub: #5c5952;
-  --line: #1a1a1a;
+  --ink: #0d0d0d;
+  --sub: #3f3b34;
+  --line: #0d0d0d;
   --accent: #b8593a;
   --sage: #4a6b52;
   --warm: #8a5a1f;
@@ -18,7 +18,7 @@
   --paper-tint: #edece6; /* 淡灰底：当前项 / 选中项被圈出来 */
   --sketch-radius: 14px;
   /* 全站统一的描边粗细：改这一处，所有框和按钮的线一起变 */
-  --stroke: 1.4px;
+  --stroke: 1.6px;
 }
 
 html,
@@ -41,6 +41,8 @@ body {
   /* 手写感：只用系统里已有的楷体，不引外部字体、不写 @font-face */
   font-family: "KaiTi", "STKaiti", "Kaiti SC", "楷体", ui-serif, serif;
   -webkit-font-smoothing: antialiased;
+  /* 楷体本身笔画细，整体加深颜色后仍显淡；加一层极薄的同色描边把笔画吃胖一点 */
+  text-shadow: 0 0 0.35px currentColor;
   overflow-x: hidden;
   /* 去掉手指点按时的蓝色高亮块 */
   -webkit-tap-highlight-color: transparent;

@@ -13,6 +13,8 @@ import ContactList from './components/ContactList'
 import ContactForm from './components/ContactForm'
 import ContactDetail from './components/ContactDetail'
 import ProfileCard from './components/ProfileCard'
+import WeeklySummary from './components/WeeklySummary'
+import HistoryPage from './components/HistoryPage'
 import Cover from './components/Cover'
 import Shell, { type ShellView } from './components/Shell'
 
@@ -21,13 +23,21 @@ import Shell, { type ShellView } from './components/Shell'
  * 记着从哪儿来的，返回时回原处。
  */
 type View =
-  | { name: ShellView }
-  | { name: 'detail'; id: number; from: 'chat' | 'demo' }
+  | { name: Exclude<ShellView, 'history'> }
+  | { name: 'history'; contactId?: number }
+  | { name: 'detail'; id: number; from: 'chat' | 'demo' | 'history' }
   | { name: 'new' }
 
 /** 演示数据在库里带这两个字段；聊天模式只看没有它们的那部分。 */
 function isDemoRow(c: Contact): boolean {
   return Boolean(c.demoChat || c.demoResult)
+}
+
+/**
+ * 一级页名 → 视图。历史记录单独一支，因为它是唯一会带过滤参数的页面。
+ */
+function navTo(name: ShellView): View {
+  return name === 'history' ? { name: 'history' } : { name }
 }
 
 export default function App() {
@@ -87,6 +97,7 @@ export default function App() {
     await db.contacts.update(contactId, {
       nickname: input.nickname,
       relation: input.relation,
+      theirGender: input.theirGender,
       goal: input.goal,
       updatedAt: Date.now(),
     })
@@ -198,7 +209,7 @@ export default function App() {
   return (
     <Shell
       active={activeNav}
-      onNavigate={(next) => setView({ name: next })}
+      onNavigate={(next) => setView(navTo(next))}
       showMobileSettings={view.name !== 'detail' && view.name !== 'new'}
     >
       {error && (
@@ -246,7 +257,11 @@ export default function App() {
         </div>
       )}
 
-      {(view.name === 'weekly' || view.name === 'liukanshan') && (
+      {view.name === 'weekly' && (
+        <WeeklySummary onGoChat={() => setView({ name: 'chat' })} />
+      )}
+
+      {view.name === 'liukanshan' && (
         <div className="sketch-box w-full px-6 py-16 text-center">
           <p className="text-sm" style={{ color: 'var(--sub)' }}>
             还没做好
@@ -279,6 +294,13 @@ export default function App() {
         </section>
       )}
 
+      {view.name === 'history' && (
+        <HistoryPage
+          filterContactId={view.contactId}
+          onOpenContact={(id) => setView({ name: 'detail', id, from: 'history' })}
+        />
+      )}
+
       {view.name === 'new' && (
         <div className="mx-auto w-full max-w-sm">
           <ContactForm onSubmit={handleCreate} onCancel={() => setView({ name: 'chat' })} />
@@ -292,7 +314,8 @@ export default function App() {
               key={opened.id}
               contact={opened}
               globalProfile={profile}
-              onBack={() => setView({ name: view.from })}
+              onBack={() => setView(navTo(view.from))}
+              onOpenHistory={() => setView({ name: 'history', contactId: opened.id })}
               onSaveOverride={(override) => handleSaveOverride(opened.id, override)}
               onUpdate={(input) => handleUpdateContact(opened.id, input)}
             />

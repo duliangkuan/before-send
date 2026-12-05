@@ -114,8 +114,73 @@ export default function HistoryPage({ filterContactId, onOpenContact }: Props) {
     }
   }
 
+  // 批量管理：选择模式 + 勾选集合 + 「删除所选」的两步确认
+  const [manage, setManage] = useState(false)
+  const [selected, setSelected] = useState<Set<number>>(new Set())
+  const [bulkConfirm, setBulkConfirm] = useState(false)
+  const bulkTimer = useRef<number | null>(null)
+
+  function clearBulkTimer() {
+    if (bulkTimer.current !== null) {
+      window.clearTimeout(bulkTimer.current)
+      bulkTimer.current = null
+    }
+  }
+
   // 组件卸载时别把定时器留着
-  useEffect(() => clearConfirmTimer, [])
+  useEffect(() => {
+    return () => {
+      clearConfirmTimer()
+      clearBulkTimer()
+    }
+  }, [])
+
+  function toggleSelect(id: number) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+    setBulkConfirm(false)
+    clearBulkTimer()
+  }
+
+  function exitManage() {
+    setManage(false)
+    setSelected(new Set())
+    setBulkConfirm(false)
+    clearBulkTimer()
+  }
+
+  function requestBulkDelete() {
+    if (selected.size === 0) return
+    if (bulkConfirm) {
+      void doBulkDelete()
+      return
+    }
+    setBulkConfirm(true)
+    clearBulkTimer()
+    bulkTimer.current = window.setTimeout(() => {
+      setBulkConfirm(false)
+      bulkTimer.current = null
+    }, 3000)
+  }
+
+  async function doBulkDelete() {
+    clearBulkTimer()
+    setBulkConfirm(false)
+    const ids = [...selected]
+    try {
+      await db.analyses.bulkDelete(ids)
+      setRecords(await db.analyses.toArray())
+      if (openId !== null && ids.includes(openId)) setOpenId(null)
+      exitManage()
+      setError(null)
+    } catch {
+      setError('批量删除失败，记录还在。请检查浏览器存储权限后重试。')
+    }
+  }
 
   useEffect(() => {
     db.analyses
@@ -161,6 +226,13 @@ export default function HistoryPage({ filterContactId, onOpenContact }: Props) {
     }
     return out
   }, [filtered])
+
+  // 当前筛选下所有可勾选的记录 id（没 id 的老数据跳过）
+  const selectableIds = useMemo(
+    () => filtered.map((r) => r.id).filter((v): v is number => v != null),
+    [filtered],
+  )
+  const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selected.has(id))
 
   // 从详情页带过来的 contactId 也要在下拉里显示出对应的名字
   const selectedName =
@@ -281,7 +353,52 @@ export default function HistoryPage({ filterContactId, onOpenContact }: Props) {
             ))}
           </select>
         </label>
+
+        {/* 批量管理：进/出选择模式 */}
+        <button
+          type="button"
+          onClick={() => {
+            if (manage) {
+              exitManage()
+            } else {
+              setOpenId(null)
+              setManage(true)
+            }
+          }}
+          className={`ml-auto ${manage ? 'sketch-btn sketch-btn-primary' : 'sketch-btn'} px-3 py-2 text-xs`}
+        >
+          {manage ? '退出管理' : '批量管理'}
+        </button>
       </div>
+
+      {/* 选择模式下的操作栏 */}
+      {manage && (
+        <div
+          className="mt-3 flex flex-wrap items-center gap-3 text-xs"
+          style={{ color: 'var(--sub)' }}
+        >
+          <span>已选 {selected.size} 条</span>
+          <button
+            type="button"
+            onClick={() => {
+              setSelected(allSelected ? new Set() : new Set(selectableIds))
+              setBulkConfirm(false)
+              clearBulkTimer()
+            }}
+            className="sketch-btn px-3 py-1.5 text-xs"
+          >
+            {allSelected ? '全不选' : '全选'}
+          </button>
+          <button
+            type="button"
+            onClick={requestBulkDelete}
+            disabled={selected.size === 0}
+            className="sketch-btn sketch-btn-primary ml-auto px-3 py-1.5 text-xs disabled:opacity-40"
+          >
+            {bulkConfirm ? `确认删除 ${selected.size} 条？` : '删除所选'}
+          </button>
+        </div>
+      )}
 
       {loading && (
         <p className="mt-5 text-sm" style={{ color: 'var(--sub)' }}>
@@ -326,30 +443,61 @@ export default function HistoryPage({ filterContactId, onOpenContact }: Props) {
                     <button
                       type="button"
                       onClick={() => {
+                        if (manage) {
+                          if (r.id != null) toggleSelect(r.id)
+                          return
+                        }
                         // 收起时顺手把「确认删除？」的待确认状态清掉
                         setConfirmId(null)
                         clearConfirmTimer()
                         setOpenId(open ? null : r.id ?? null)
                       }}
-                      className="w-full px-3 py-2 text-left"
+                      className="flex w-full items-start gap-2 px-3 py-2 text-left"
                     >
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="min-w-0 truncate text-xs" style={{ color: 'var(--accent)' }}>
-                          {r.goal}
-                          <span className="ml-2" style={{ color: 'var(--sub)' }}>
-                            {r.nickname}
+                      {manage && (
+                        <span
+                          aria-hidden
+                          className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px]"
+                          style={{
+                            border: 'var(--stroke) solid var(--ink)',
+                            background:
+                              r.id != null && selected.has(r.id) ? 'var(--ink)' : 'transparent',
+                          }}
+                        >
+                          {r.id != null && selected.has(r.id) && (
+                            <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden>
+                              <path
+                                d="M2 6.2 4.8 9 10 3.4"
+                                fill="none"
+                                stroke="var(--card)"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          )}
+                        </span>
+                      )}
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="min-w-0 truncate text-xs" style={{ color: 'var(--accent)' }}>
+                            {r.goal}
+                            <span className="ml-2" style={{ color: 'var(--sub)' }}>
+                              {r.nickname}
+                            </span>
                           </span>
-                        </span>
-                        <span className="shrink-0 text-[11px]" style={{ color: 'var(--sub)' }}>
-                          {clock(r.createdAt)} {open ? '收起' : '展开'}
-                        </span>
+                          <span className="shrink-0 text-[11px]" style={{ color: 'var(--sub)' }}>
+                            {clock(r.createdAt)} {manage ? '' : open ? '收起' : '展开'}
+                          </span>
+                        </div>
+                        <p className="mt-1 truncate text-xs" style={{ color: 'var(--ink)' }}>
+                          「{preview}」
+                        </p>
                       </div>
-                      <p className="mt-1 truncate text-xs" style={{ color: 'var(--ink)' }}>
-                        「{preview}」
-                      </p>
                     </button>
 
-                    {open && (
+                    {open && !manage && (
                       <div className="mt-2 space-y-2 px-2 pb-2">
                         <div
                           className="space-y-1.5 rounded-xl px-2 py-2"

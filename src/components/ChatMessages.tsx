@@ -48,7 +48,7 @@ export default function ChatMessages({ messages, onChange }: Props) {
               key={m.id}
               type="button"
               onClick={() => toggle(m.id)}
-              className={`block w-fit max-w-[85%] rounded-2xl px-3 py-2 text-left text-sm leading-relaxed ${
+              className={`block w-fit max-w-[85%] rounded-2xl px-3 py-2 text-left text-sm leading-relaxed sm:max-w-[65%] sm:px-5 sm:py-3 sm:text-base ${
                 isMe ? 'ml-auto' : 'mr-auto'
               }`}
               style={

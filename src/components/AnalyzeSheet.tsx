@@ -243,7 +243,10 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
 
   // 两屏都要有：粘贴页和确认页。只放在粘贴页的话，贴完点「下一步」就看不到了。
   const goalPicker = (
-    <div className="mt-3 rounded-xl border px-4 py-3" style={{ borderColor: 'var(--line)' }}>
+    <div
+      className="mt-3 rounded-xl border px-4 py-3 sm:mt-5 sm:px-6 sm:py-6"
+      style={{ borderColor: 'var(--line)' }}
+    >
       <ChoiceField
         label="这段对话你想达成什么"
         groups={goalGroups}
@@ -258,7 +261,7 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
   )
 
   return (
-    <section className="w-full max-w-sm">
+    <section className="w-full">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-medium" style={{ color: 'var(--ink)' }}>
           发给「{contact.nickname}」之前
@@ -278,7 +281,7 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
           {goalPicker}
 
 
-          <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--sub)' }}>
+          <p className="mt-1 text-xs leading-relaxed sm:mt-2 sm:text-sm" style={{ color: 'var(--sub)' }}>
             贴聊天文字，或者直接 <span style={{ color: 'var(--sage)' }}>Ctrl+V 粘贴一张聊天截图</span>。
             不用加「我：」「TA：」，下一步会让你确认。
           </p>
@@ -291,7 +294,7 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            className="mt-3 w-full resize-none rounded-xl border px-4 py-3 leading-relaxed outline-none"
+            className="mt-3 w-full resize-none rounded-xl border px-4 py-3 leading-relaxed outline-none sm:mt-4 sm:px-5 sm:py-4"
             style={{ background: '#fff', borderColor: 'var(--line)', color: 'var(--ink)' }}
           />
 
@@ -299,13 +302,13 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
             type="button"
             onClick={toConfirm}
             disabled={chat.trim().length < 2 || ocrRunning}
-            className="mt-3 w-full rounded-xl px-4 py-3 text-sm font-medium disabled:opacity-40"
+            className="mt-3 w-full rounded-xl px-4 py-3 text-sm font-medium disabled:opacity-40 sm:mt-4 sm:py-4"
             style={{ background: 'var(--accent)', color: '#fffdf9' }}
           >
             下一步：确认谁说的
           </button>
 
-          <div className="mt-3 flex items-center gap-3">
+          <div className="mt-3 flex items-center gap-3 sm:mt-5">
             <span className="h-px flex-1" style={{ background: 'var(--line)' }} />
             <span className="text-[11px]" style={{ color: 'var(--sub)' }}>
               或者
@@ -317,7 +320,7 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={ocrRunning}
-            className="mt-3 w-full rounded-xl border px-4 py-3 text-sm disabled:opacity-40"
+            className="mt-3 w-full rounded-xl border px-4 py-3 text-sm disabled:opacity-40 sm:mt-4 sm:py-4"
             style={{
               borderColor: 'var(--line)',
               color: 'var(--sage)',
@@ -368,15 +371,15 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
         <>
           {goalPicker}
 
-          <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--sub)' }}>
+          <p className="mt-1 text-xs leading-relaxed sm:mt-2 sm:text-sm" style={{ color: 'var(--sub)' }}>
             我猜了一个顺序，不对就点一下改。
           </p>
 
-          <div className="mt-3">
+          <div className="mt-3 sm:mt-5">
             <ChatMessages messages={messages} onChange={(m) => { setMessages(m); setDemoActive(false) }} />
           </div>
 
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex gap-2 sm:mt-6">
             <button
               type="button"
               onClick={() => {
@@ -384,7 +387,7 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
                 setResult(null)
                 setError(null)
               }}
-              className="rounded-xl border px-4 py-3 text-sm"
+              className="rounded-xl border px-4 py-3 text-sm sm:px-6 sm:py-4"
               style={{ borderColor: 'var(--line)', color: 'var(--sub)', background: 'transparent' }}
             >
               重新贴
@@ -393,7 +396,7 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
               type="button"
               onClick={run}
               disabled={!canRun}
-              className="flex-1 rounded-xl px-4 py-3 text-sm font-medium disabled:opacity-40"
+              className="flex-1 rounded-xl px-4 py-3 text-sm font-medium disabled:opacity-40 sm:px-6 sm:py-4"
               style={{ background: 'var(--accent)', color: '#fffdf9' }}
             >
               {loading ? `正在看… ${seconds}s` : '看看该怎么回'}
@@ -404,7 +407,7 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
 
       {error && (
         <div
-          className="mt-3 rounded-xl border px-4 py-3 text-xs leading-relaxed"
+          className="mt-3 rounded-xl border px-4 py-3 text-xs leading-relaxed sm:mt-5 sm:px-6 sm:py-4"
           style={{ borderColor: 'var(--accent)', color: 'var(--accent)', background: '#fff6f2' }}
           role="alert"
         >
@@ -413,9 +416,9 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
       )}
 
       {result && (
-        <div ref={resultRef} className="mt-5 space-y-3 scroll-mt-4">
+        <div ref={resultRef} className="mt-5 space-y-3 scroll-mt-4 sm:mt-8 sm:space-y-6">
           <div
-            className="rounded-xl border px-4 py-3"
+            className="rounded-xl border px-4 py-3 sm:px-6 sm:py-5"
             style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
           >
             <p className="text-xs" style={{ color: 'var(--sub)' }}>
@@ -451,7 +454,7 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
           </div>
 
           <div
-            className="rounded-xl border px-4 py-3"
+            className="rounded-xl border px-4 py-3 sm:px-6 sm:py-5"
             style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
           >
             <div className="flex items-center justify-between">
@@ -478,7 +481,7 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
           </div>
 
           <div
-            className="rounded-xl border px-4 py-3"
+            className="rounded-xl border px-4 py-3 sm:px-6 sm:py-5"
             style={{ background: 'var(--card)', borderColor: 'var(--line)' }}
           >
             <p className="text-xs" style={{ color: 'var(--sub)' }}>
@@ -518,7 +521,7 @@ export default function AnalyzeSheet({ contact, profile, onClose, onSaved }: Pro
           </div>
 
           <div
-            className="rounded-xl border px-4 py-3"
+            className="rounded-xl border px-4 py-3 sm:px-6 sm:py-5"
             style={{ background: '#fff5f2', borderColor: 'var(--accent)' }}
           >
             <p className="text-xs font-medium" style={{ color: 'var(--accent)' }}>

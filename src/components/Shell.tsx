@@ -22,7 +22,6 @@ const MAIN_ITEMS: NavItem[] = [
   { key: 'demo', label: '演示模式' },
   { key: 'history', label: '历史记录' },
   { key: 'weekly', label: '每周总结' },
-  { key: 'liukanshan', label: '刘看山' },
 ]
 
 const SETTINGS_ITEM: NavItem = { key: 'settings', label: '设置' }
@@ -136,8 +135,8 @@ function Icon({ name, size = 18 }: { name: ShellView; size?: number }) {
     case 'settings':
       return (
         <svg {...p}>
-          <circle cx="12" cy="12" r="3.1" />
-          <path d="M12 3.4v2.4M12 18.2v2.4M3.4 12h2.4M18.2 12h2.4M5.9 5.9l1.7 1.7M16.4 16.4l1.7 1.7M18.1 5.9l-1.7 1.7M7.6 16.4l-1.7 1.7" />
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
         </svg>
       )
   }
@@ -215,12 +214,22 @@ export default function Shell({
     <div className="min-h-full" style={{ background: 'var(--bg)' }}>
       <SketchFilter />
 
+      {/* 整页背景水印：最底层、纯装饰、不吃点击；窄屏收小以免影响可读性 */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed bottom-0 right-0 z-0 w-[46vw] sm:w-[68vw]"
+        style={{ opacity: 0.045 }}
+      >
+        <img src="/liukanshan.png" alt="" className="h-auto w-full object-contain" />
+      </div>
+
       {/* 品牌栏：横跨整个页面宽度，底部一条墨线把上面和下面分开 */}
       <header
         className="sticky top-0 z-40 flex h-16 items-center px-4 sm:h-20 sm:px-6"
         style={{ background: 'var(--bg)', borderBottom: 'var(--stroke) solid var(--ink)' }}
       >
-        <div className="flex items-baseline gap-3 sm:gap-4">
+        {/* 分隔线上方那排小刘看山：纯装饰，不接收点击、不把品牌条撑高 */}
+        <div className="relative flex items-baseline gap-3 sm:gap-4">
           {/* 品牌字用毛笔画好的位图；bottom 边就是它的基线，和右边小字自然对齐 */}
           <img src="/brand.png" alt="看山鉴" className="h-11 w-auto shrink-0 sm:h-16" />
           <p
@@ -268,11 +277,59 @@ export default function Shell({
         </div>
       </aside>
 
-      {/* 右侧：一整个手绘大框，右边留出空白，不贴屏幕边 */}
-      <div className="sm:pl-[236px]">
+      {/* 右侧：一整个手绘大框，右边留出空白，不贴屏幕边。z-10 保证压在水印之上 */}
+      <div className="relative z-10 sm:pl-[236px]">
+        {/*
+          内容框重新撑满可视区：main 自己带 min-h，
+          内容从顶部开始排，落款用 mt-auto 被推到框的最底部，
+          正好把下方的空白收住。min-h 减掉的是「品牌栏 + 上间距 + 框外小字 + 底部内边距」，
+          所以短内容时不额外冒出一条滚动条。
+        */}
         <div className="content-shell px-3 sm:pl-0 sm:pr-6">
-          <main className="sketch-box mt-3 min-h-[calc(100vh-11rem)] w-full max-w-[980px] px-4 py-5 sm:mt-4 sm:min-h-[calc(100vh-10rem)] sm:px-8 sm:py-7">
+          <main className="sketch-box mt-3 flex min-h-[calc(100vh-13rem)] w-full max-w-[980px] flex-col px-4 py-5 sm:mt-4 sm:min-h-[calc(100vh-11rem)] sm:px-8 sm:py-7">
+            {/* 右下角爪印：一个掌垫 + 四个脚趾，纯装饰，不接收点击 */}
+            <svg
+              aria-hidden
+              focusable={false}
+              viewBox="0 0 40 40"
+              className="pointer-events-none absolute bottom-4 right-4 h-8 w-8 sm:bottom-5 sm:right-5 sm:h-9 sm:w-9"
+              style={{ opacity: 0.15 }}
+              fill="none"
+              stroke="var(--line)"
+              strokeWidth={1.4}
+              strokeLinecap="round"
+            >
+              <ellipse cx="20" cy="26.6" rx="8.4" ry="6.6" />
+              <ellipse cx="8.8" cy="15.2" rx="3.1" ry="3.6" />
+              <ellipse cx="16.2" cy="10.8" rx="3.2" ry="3.8" />
+              <ellipse cx="23.8" cy="10.8" rx="3.2" ry="3.8" />
+              <ellipse cx="31.2" cy="15.2" rx="3.1" ry="3.6" />
+            </svg>
+
             {children}
+
+            {/* 框内落款：mt-auto 把它压在框底；内容长时自然跟在内容后面 */}
+            <footer className="mt-auto pt-8">
+              <div className="pt-4" style={{ borderTop: '1px solid var(--line)' }}>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <img
+                      src="/liukanshan.png"
+                      alt=""
+                      aria-hidden
+                      className="h-4 w-auto shrink-0 object-contain"
+                    />
+                    <span className="truncate text-xs" style={{ color: 'var(--sub)' }}>
+                      看山鉴 · 一叶知秋，一言鉴心
+                    </span>
+                  </span>
+                  {/* 右边留出爪印的位置，避免和它打架 */}
+                  <span className="mr-14 shrink-0 text-xs" style={{ color: 'var(--sub)' }}>
+                    v1.0 · 2026.12
+                  </span>
+                </div>
+              </div>
+            </footer>
           </main>
 
           {/* 大框之外：底部居中一行小字 */}

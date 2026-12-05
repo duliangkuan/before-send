@@ -100,8 +100,8 @@ export default function ContactDetail({
   }
 
   return (
-    <section className="mx-auto w-full max-w-sm space-y-3">
-      <div className="sketch-box px-6 py-6">
+    <section className="w-full space-y-3 sm:space-y-4">
+      <div className="sketch-box px-6 py-6 sm:px-8 sm:py-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="min-w-0 truncate text-lg" style={{ color: 'var(--ink)' }}>
             {contact.nickname}
@@ -149,7 +149,7 @@ export default function ContactDetail({
         </dl>
       </div>
 
-      <div className="sketch-box px-6 py-6">
+      <div className="sketch-box px-6 py-6 sm:px-8 sm:py-8">
         <div className="flex items-center justify-between">
           <h3 className="text-sm" style={{ color: 'var(--ink)' }}>
             这段关系里的我

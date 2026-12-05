@@ -309,7 +309,7 @@ export default function App() {
 
       {view.name === 'detail' &&
         (opened ? (
-          <div className="mx-auto w-full max-w-sm">
+          <div className="w-full">
             <ContactDetail
               key={opened.id}
               contact={opened}

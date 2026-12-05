@@ -31,14 +31,14 @@ function Toggle({
 }) {
   return (
     <span className={`sketch-pill inline-flex items-center ${active ? 'is-on' : ''}`}>
-      <button type="button" onClick={onClick} className="px-3 py-1.5 text-xs">
+      <button type="button" onClick={onClick} className="px-3 py-1.5 text-xs sm:px-4 sm:py-2.5 sm:text-sm">
         {label}
       </button>
       {onRemove && (
         <button
           type="button"
           onClick={onRemove}
-          className="pr-2.5 text-xs leading-none"
+          className="pr-2.5 text-xs leading-none sm:pr-3.5 sm:text-sm"
           style={{ color: 'var(--accent)' }}
           aria-label={`删除 ${label}`}
         >
@@ -81,7 +81,7 @@ function MultiChips({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
       {options.map((o) => (
         <Toggle key={o} label={o} active={selected.includes(o)} onClick={() => toggle(o)} />
       ))}
@@ -113,9 +113,13 @@ function MultiChips({
             }}
             placeholder="输入后回车"
             autoFocus
-            className="sketch-input w-24 px-3 py-1.5 text-xs"
+            className="sketch-input w-24 px-3 py-1.5 text-xs sm:w-32 sm:px-4 sm:py-2.5"
           />
-          <button type="button" onClick={commit} className="sketch-btn px-3 py-1.5 text-xs">
+          <button
+            type="button"
+            onClick={commit}
+            className="sketch-btn px-3 py-1.5 text-xs sm:px-4 sm:py-2.5 sm:text-sm"
+          >
             加
           </button>
         </span>
@@ -123,7 +127,7 @@ function MultiChips({
         <button
           type="button"
           onClick={() => setAdding(true)}
-          className="sketch-pill px-3 py-1.5 text-xs"
+          className="sketch-pill px-3 py-1.5 text-xs sm:px-4 sm:py-2.5 sm:text-sm"
         >
           ＋ 自定义
         </button>
@@ -138,9 +142,9 @@ function MultiChips({
  */
 function FieldRow({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[92px_1fr] items-start gap-2 sm:grid-cols-[128px_1fr] sm:gap-4">
+    <div className="grid grid-cols-[92px_1fr] items-start gap-2 sm:grid-cols-[160px_1fr] sm:gap-6">
       <span
-        className="pt-1.5 text-xs leading-relaxed sm:text-sm"
+        className="pt-1.5 text-xs leading-relaxed sm:pt-2 sm:text-sm"
         style={{ color: 'var(--sub)' }}
       >
         {label}
@@ -167,18 +171,23 @@ export default function ProfileCard({
   return (
     <section className="w-full">
       {/* 标题行：左对齐标题，同一行最右边是保存 */}
-      <div className="flex items-baseline justify-between gap-3">
-        <h1 className="text-xl sm:text-2xl" style={{ color: 'var(--ink)' }}>
+      <div className="flex items-baseline justify-between gap-3 sm:gap-4">
+        <h1 className="text-xl sm:text-3xl" style={{ color: 'var(--ink)' }}>
           {title}
         </h1>
         <div className="flex shrink-0 items-baseline gap-3">
-          <button type="button" onClick={onCancel} className="text-xs" style={{ color: 'var(--sub)' }}>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="text-xs sm:text-sm"
+            style={{ color: 'var(--sub)' }}
+          >
             取消
           </button>
           <button
             type="button"
             onClick={() => onSave(draft)}
-            className="text-sm"
+            className="text-sm sm:text-base"
             style={{ color: 'var(--accent)' }}
           >
             ✓ {saveLabel}
@@ -187,15 +196,15 @@ export default function ProfileCard({
       </div>
 
       {subtitle && (
-        <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--sub)' }}>
+        <p className="mt-1.5 text-xs leading-relaxed sm:mt-2 sm:text-sm" style={{ color: 'var(--sub)' }}>
           {subtitle}
         </p>
       )}
 
       {/* 细的分隔线，占满内容区宽度 */}
-      <div className="mt-3" style={{ borderTop: '1px solid var(--line)' }} />
+      <div className="mt-3 sm:mt-4" style={{ borderTop: '1px solid var(--line)' }} />
 
-      <div className="mt-5 space-y-4 sm:space-y-5">
+      <div className="mt-5 space-y-4 sm:mt-8 sm:space-y-8">
         <FieldRow label="性别">
           <div className="flex flex-wrap gap-2">
             {GENDER_OPTIONS.map((g) => (
@@ -240,7 +249,7 @@ export default function ProfileCard({
             autoComplete="off"
             autoCapitalize="characters"
             maxLength={4}
-            className="sketch-input w-36 px-3 py-2"
+            className="sketch-input w-36 px-3 py-2 sm:w-48 sm:px-4 sm:py-3"
             style={isValidMbti(draft.mbti) ? undefined : { borderColor: 'var(--accent)' }}
           />
           {!isValidMbti(draft.mbti) && (

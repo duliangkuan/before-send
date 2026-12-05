@@ -41,7 +41,7 @@ function navTo(name: ShellView): View {
 }
 
 export default function App() {
-  const [view, setView] = useState<View>({ name: 'chat' })
+  const [view, setView] = useState<View>({ name: 'profile' })
   const [contacts, setContacts] = useState<Contact[]>([])
   const [profile, setProfile] = useState<Profile>(EMPTY_PROFILE)
   const [loading, setLoading] = useState(true)

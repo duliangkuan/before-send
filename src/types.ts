@@ -55,7 +55,6 @@ export const PERSONALITY_OPTIONS = ['内向', '外向', '根据场合'] as const
 export const HABIT_OPTIONS = ['爱用表情', '惜字如金', '爱开玩笑', '习惯性道歉', '爱反问'] as const
 export const MINEFIELD_OPTIONS = [
   '讨厌被说教',
-  '讨厌冷处理',
   '讨厌被追问',
   '讨厌被敷衍',
   '讨厌被比较',
